@@ -7,7 +7,7 @@ namespace Camembert.Core.Models;
 /// Les enfants d'un dossier sont ajoutés en un seul bloc, donc contigus, et un parent a toujours
 /// un identifiant plus petit que ses enfants : l'agrégation est une simple boucle inverse.
 /// Les écritures (<see cref="AddChildren"/>, <see cref="MarkInaccessible"/>) sont sûres entre threads ;
-/// les lectures se font une fois l'analyse terminée.
+/// les lectures se font une fois l'analyse terminée, ou sur une copie prise pendant l'analyse (<see cref="Snapshot"/>).
 /// </summary>
 public sealed class FileTree
 {
@@ -93,11 +93,46 @@ public sealed class FileTree
             Array.Resize(ref _modified, _count);
             Array.Resize(ref _flags, _count);
             Array.Resize(ref _names, _namesLength);
-            for (int i = 0; i < _count; i++)
-                if ((_flags[i] & DirectoryFlag) != 0) _size[i] = 0;
-            for (int i = _count - 1; i > 0; i--)
-                _size[_parent[i]] += _size[i];
+            SumSizes();
         }
+    }
+
+    /// <summary>
+    /// Copie agrégée de l'arbre tel qu'il est à cet instant, pendant que l'analyse continue de le remplir
+    /// (résultats partiels). Les identifiants sont ceux de l'arbre final. Un dossier pas encore lu y apparaît vide.
+    /// Les tableaux jamais réécrits après l'ajout d'un nœud (parent, nom) sont partagés avec l'original,
+    /// qui ne fait qu'ajouter derrière : seuls les 25 octets par nœud modifiables sont copiés.
+    /// </summary>
+    public FileTree Snapshot()
+    {
+        var copy = new FileTree();
+        lock (_lock)
+        {
+            int n = _count;
+            copy._count = n;
+            copy._namesLength = _namesLength;
+            copy._parent = _parent;
+            copy._nameStart = _nameStart;
+            copy._nameLength = _nameLength;
+            copy._names = _names;
+            copy._firstChild = _firstChild[..n];
+            copy._childCount = _childCount[..n];
+            copy._size = _size[..n];
+            copy._modified = _modified[..n];
+            copy._flags = _flags[..n];
+        }
+        copy.SumSizes();
+        return copy;
+    }
+
+    FileTree() { }
+
+    void SumSizes()
+    {
+        for (int i = 0; i < _count; i++)
+            if ((_flags[i] & DirectoryFlag) != 0) _size[i] = 0;
+        for (int i = _count - 1; i > 0; i--)
+            _size[_parent[i]] += _size[i];
     }
 
     /// <summary>

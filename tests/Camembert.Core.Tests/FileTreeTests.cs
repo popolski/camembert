@@ -34,6 +34,59 @@ public class FileTreeTests
     }
 
     [Fact]
+    public void Snapshot_is_an_aggregated_copy_that_later_additions_do_not_change()
+    {
+        var tree = new FileTree(@"C:\");
+        int users = tree.AddChildren(FileTree.Root, Batch(("Users", 0, true), ("pagefile.sys", 1000, false)));
+        int hugues = tree.AddChildren(users, Batch(("hugues", 0, true), ("vide", 0, true)));
+
+        var first = tree.Snapshot();
+        Assert.Equal(1000, first.Size(FileTree.Root));
+        Assert.Equal(0, first.Size(users));
+        Assert.Equal(0, first.ChildCount(hugues)); // pas encore lu
+
+        // L'analyse continue : la copie ne bouge pas, l'original n'est pas agrégé par la copie.
+        int photo = tree.AddChildren(hugues, Batch(("photo.jpg", 700, false), ("notes.txt", 50, false)));
+        Assert.Equal(1000, first.Size(FileTree.Root));
+        Assert.Equal(0, first.ChildCount(hugues));
+        Assert.Equal(5, first.Count); // racine, Users, pagefile.sys, hugues, vide
+
+        var second = tree.Snapshot();
+        Assert.Equal(1750, second.Size(FileTree.Root));
+        Assert.Equal(750, second.Size(users));
+        // Identifiants stables d'une copie à l'autre et avec l'arbre final : la navigation survit au rafraîchissement.
+        Assert.Equal(@"C:\Users\hugues\photo.jpg", second.GetPath(photo));
+        Assert.Equal(first.GetPath(hugues), second.GetPath(hugues));
+
+        tree.Aggregate();
+        Assert.Equal(1750, tree.Size(FileTree.Root));
+        Assert.Equal(second.Size(hugues), tree.Size(hugues));
+    }
+
+    [Fact]
+    public async Task Snapshot_while_other_threads_add_children_stays_consistent()
+    {
+        var tree = new FileTree(@"C:\");
+        int dirs = tree.AddChildren(FileTree.Root, Batch(Enumerable.Range(0, 64).Select(i => ($"d{i}", 0L, true)).ToArray()));
+        var writers = Enumerable.Range(0, 64).Select(i => Task.Run(() =>
+        {
+            int parent = dirs + i;
+            for (int depth = 0; depth < 200; depth++)
+                parent = tree.AddChildren(parent, Batch(("sous", 0, true), ("f.bin", 10, false)));
+        })).ToArray();
+        while (!Task.WhenAll(writers).IsCompleted)
+        {
+            var snapshot = tree.Snapshot();
+            long files = 0;
+            for (int id = 0; id < snapshot.Count; id++)
+                if (!snapshot.IsDirectory(id)) files += snapshot.Size(id);
+            Assert.Equal(files, snapshot.Size(FileTree.Root)); // agrégat cohérent avec les fichiers présents
+        }
+        await Task.WhenAll(writers);
+        Assert.Equal(64 * 200 * 10, tree.Snapshot().Size(FileTree.Root));
+    }
+
+    [Fact]
     public void Aggregate_is_idempotent()
     {
         var (tree, _, _, _) = Sample();

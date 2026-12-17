@@ -353,7 +353,16 @@
                 </DockPanel>
             </Border>
 
-            <TextBlock Grid.Row="3" Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" Margin="14,4,14,10" AutomationProperties.AutomationId="StatusText" />
+            <DockPanel Grid.Row="3" Margin="14,4,14,10">
+                <!-- Résultat partiel : l'analyse continue derrière le diagramme -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0" Visibility="{Binding IsPartial, Converter={StaticResource Visible}}">
+                    <ProgressBar Width="140" Height="6" VerticalAlignment="Center" Maximum="100"
+                                 Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" />
+                    <Button Content="Annuler l'analyse" Command="{Binding CancelCommand}" Padding="10,3" Margin="10,0,0,0" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText" />
+            </DockPanel>
         </Grid>
     </Grid>
 </Window>

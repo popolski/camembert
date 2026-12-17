@@ -23,4 +23,9 @@ public sealed class ScanProgress
     public long Bytes;
     public long Errors;
     public volatile string CurrentPath = "";
+    /// <summary>
+    /// Arbre en construction, publié par les moteurs qui le remplissent au fil de l'analyse (analyse standard).
+    /// L'interface n'en lit que des copies (<see cref="FileTree.Snapshot"/>). Null si le moteur ne livre l'arbre qu'à la fin.
+    /// </summary>
+    public volatile FileTree? Tree;
 }

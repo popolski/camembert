@@ -64,6 +64,12 @@ refusée ou si la lecture échoue, l'analyse standard prend le relais et la barr
 
 ## Utilisation
 
+- **Résultat partiel** (analyse standard) : au bout d'1,5 s, le diagramme et la liste s'affichent avec ce qui a déjà
+  été lu, puis se complètent toutes les 1,5 à 5 s (plus espacé sur les très gros arbres) jusqu'à la fin. On peut
+  déjà naviguer, choisir un élément, l'ouvrir dans l'Explorateur ou en voir l'aperçu ; dossier ouvert et élément choisi
+  sont conservés à chaque rafraîchissement et à la fin. Suppression, liste à supprimer, recherche et types ne
+  s'activent qu'une fois l'analyse terminée, car les tailles sont encore incomplètes. La barre d'état montre
+  l'avancement et un bouton « Annuler l'analyse » ; « Volumes » arrête aussi l'analyse.
 - **Deux vues**, au choix au-dessus du dessin (mémorisé) :
   - **Cercles** : le disque central est le dossier courant, chaque anneau un niveau (6 au plus).
     Clic au centre : remonter. Le changement de dossier est animé (250 ms), sauf si les animations sont coupées.
@@ -166,7 +172,10 @@ Les enfants d'un dossier s'ajoutent en un seul bloc (`AddChildren`), donc un par
   peut prendre plusieurs secondes.
 - L'écart affiché avec l'espace utilisé selon Windows vient de ces points (et, en analyse standard, des dossiers inaccessibles).
 - Les petits éléments (moins de 0,5° d'arc) sont regroupés en un segment gris dans le diagramme ; ils restent tous dans la liste.
-- Le résultat s'affiche à la fin de l'analyse (pas de résultat partiel pendant l'analyse).
+- Résultat partiel : analyse standard seulement. L'analyse rapide lit la MFT d'un trait dans un processus élevé et ne
+  livre l'arbre qu'à la fin (une dizaine de secondes pour un disque entier).
+- Résultat partiel : un dossier pas encore lu y apparaît vide (0 octet) jusqu'au rafraîchissement suivant ; la liste
+  revient en haut à chaque rafraîchissement.
 - La recherche garde en mémoire une copie en minuscules des noms (environ 25 octets par entrée), créée à la première recherche.
 - Suppression : un dossier dont le contenu profond a changé sans que sa propre date change n'est pas détecté
   comme modifié (seule la date du dossier lui-même est comparée) ; il part alors à la Corbeille avec son contenu actuel.

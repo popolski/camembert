@@ -25,6 +25,7 @@ public sealed unsafe class StandardScanEngine : IScanEngine
     {
         rootPath = Path.GetFullPath(rootPath);
         var tree = new FileTree(rootPath);
+        progress.Tree = tree; // résultats partiels
         var todo = new ConcurrentStack<(int Node, string Path)>();
         todo.Push((FileTree.Root, rootPath));
         int pending = 1; // dossiers en file ou en cours ; 0 = analyse terminée

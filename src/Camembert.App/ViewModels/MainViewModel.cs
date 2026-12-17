@@ -74,8 +74,9 @@ public sealed class MainViewModel : ViewModelBase
         StandardScanCommand = new RelayCommand(path => _ = ScanAsync((string)path!, fast: false));
         ChooseFolderCommand = new RelayCommand(_ => ChooseFolder());
         CancelCommand = new RelayCommand(_ => _cancellation?.Cancel());
-        HomeCommand = new RelayCommand(_ => ShowHome(""));
-        RefreshCommand = new RelayCommand(_ => _ = ScanAsync(_rootPath, _fastRequested));
+        // Pendant un résultat partiel, revenir aux volumes arrête l'analyse (qui ramène à l'accueil).
+        HomeCommand = new RelayCommand(_ => { if (_cancellation is not null) _cancellation.Cancel(); else ShowHome(""); });
+        RefreshCommand = new RelayCommand(_ => _ = ScanAsync(_rootPath, _fastRequested), () => _cancellation is null);
         EnterCommand = new RelayCommand(target => { if (Single(target) is int id && Tree!.IsDirectory(id)) Navigate(id); });
         EnterSelectedCommand = new RelayCommand(_ => Navigate(_selectedNode),
             () => Tree is not null && _selectedNode != SunburstControl.NoNode && Tree.IsDirectory(_selectedNode));
@@ -85,13 +86,14 @@ public sealed class MainViewModel : ViewModelBase
         CopyPathCommand = new RelayCommand(CopyPaths);
         ClearSearchCommand = new RelayCommand(_ => ClearSearch());
         PreviewCommand = new RelayCommand(ShowPreview, () => HasFocus);
-        AddToBasketCommand = new RelayCommand(AddToBasket, () => HasFocus && !IsDeleting);
+        // Résultat partiel : tailles et contenu incomplets, donc ni suppression ni liste à supprimer avant la fin.
+        AddToBasketCommand = new RelayCommand(AddToBasket, () => HasFocus && !IsDeleting && !IsPartial);
         RemoveFromBasketCommand = new RelayCommand(RemoveFromBasket, () => !IsDeleting);
         ClearBasketCommand = new RelayCommand(_ => { _basket?.Clear(); RefreshBasket(""); }, () => HasBasketItems && !IsDeleting);
         DeleteBasketCommand = new RelayCommand(_ => _ = DeleteAsync(_basket!.Items.ToArray(), fromList: true), () => HasBasketItems && !IsDeleting);
-        DeleteCommand = new RelayCommand(target => _ = DeleteAsync(Targets(target), fromList: false), () => HasFocus && !IsDeleting);
+        DeleteCommand = new RelayCommand(target => _ = DeleteAsync(Targets(target), fromList: false), () => HasFocus && !IsDeleting && !IsPartial);
         RevealFocusCommand = new RelayCommand(_ => Reveal(_focusNode), () => HasFocus);
-        SearchTypeCommand = new RelayCommand(row => SearchType((TypeRow)row!), () => SelectedType is { Extension.Length: > 0 });
+        SearchTypeCommand = new RelayCommand(row => SearchType((TypeRow)row!), () => SelectedType is { Extension.Length: > 0 } && !IsPartial);
 
         ContentList.UserSelected = row => { if (row is not null) SelectedNode = row.Id; };
         SearchList.UserSelected = row => { if (row is not null && Tree is not null) { SetFocus(row.Id); ShowInfo(row.Id); } };
@@ -199,7 +201,8 @@ public sealed class MainViewModel : ViewModelBase
 
     async Task ScanAsync(string path, bool fast)
     {
-        if (IsScanning) return;
+        if (_cancellation is not null) return; // une analyse tourne déjà (écran de progression ou résultat partiel)
+        IsPartial = false;
         // Libère l'arbre précédent avant d'en construire un nouveau.
         Tree = null;
         Segments = null;
@@ -242,8 +245,10 @@ public sealed class MainViewModel : ViewModelBase
                 FileTree tree;
                 try
                 {
-                    tree = await Task.Factory.StartNew(() => engine.Scan(_rootPath, progress, token),
+                    var scan = Task.Factory.StartNew(() => engine.Scan(_rootPath, progress, token),
                         token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                    await ShowPartialResultsAsync(scan, progress);
+                    tree = await scan;
                 }
                 catch (Exception e) when (engine is not StandardScanEngine && e is UnauthorizedAccessException or NotSupportedException
                                               or InvalidOperationException or InvalidDataException or IOException or Win32Exception)
@@ -258,13 +263,11 @@ public sealed class MainViewModel : ViewModelBase
                     engine.Name, _rootPath, progress.Files, progress.Directories, tree.Size(FileTree.Root), progress.Errors, _clock.Elapsed.TotalSeconds);
                 // La construction a laissé des centaines de Mo de tableaux intermédiaires : les rendre tout de suite.
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-                Tree = tree;
                 _search = new TreeSearch(tree);
                 _basket = new Basket(tree);
+                ShowTree(tree, partial: false);
                 RefreshBasket("");
                 StatusText = BuildStatus(tree, progress, engine.Name) + fallbackNote;
-                Navigate(FileTree.Root);
-                Show(Screen.Result);
                 ComputeTypes();
                 ScheduleSearch();
                 return;
@@ -285,7 +288,57 @@ public sealed class MainViewModel : ViewModelBase
             _timer.Stop();
             _cancellation.Dispose();
             _cancellation = null;
+            IsPartial = false; // annulation ou échec pendant un résultat partiel : on est revenu à l'accueil
+            CommandManager.InvalidateRequerySuggested();
         }
+    }
+
+    bool _isPartial;
+    /// <summary>Le résultat affiché est une copie prise pendant l'analyse, qui continue.</summary>
+    public bool IsPartial
+    {
+        get => _isPartial;
+        private set { if (Set(ref _isPartial, value)) CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    /// <summary>
+    /// Tant que l'analyse tourne, affiche à intervalles réguliers une copie de l'arbre déjà construit (moteurs qui
+    /// le publient dans <see cref="ScanProgress.Tree"/>). Rend la main dès la fin, l'annulation ou l'échec de l'analyse.
+    /// </summary>
+    async Task ShowPartialResultsAsync(Task scan, ScanProgress progress)
+    {
+        var delay = TimeSpan.FromSeconds(1.5); // une petite analyse finit avant : pas d'affichage intermédiaire
+        while (await Task.WhenAny(scan, Task.Delay(delay)) != scan)
+        {
+            if (progress.Tree is not { } building) continue;
+            var clock = Stopwatch.StartNew();
+            var snapshot = await Task.Run(building.Snapshot);
+            if (scan.IsCompleted) return;
+            ShowTree(snapshot, partial: true);
+            UpdateProgress();
+            // Sur un très gros arbre, copier et redessiner coûte : espacer pour ne pas ralentir l'analyse ni l'interface.
+            delay = TimeSpan.FromMilliseconds(Math.Clamp(clock.ElapsedMilliseconds * 20, 1500, 5000));
+        }
+    }
+
+    /// <summary>
+    /// Affiche un arbre, partiel ou final. Après un résultat partiel, on reste dans le même dossier avec le même élément
+    /// sélectionné : les identifiants sont les mêmes d'une copie à l'autre et dans l'arbre final.
+    /// </summary>
+    void ShowTree(FileTree tree, bool partial)
+    {
+        bool wasPartial = IsPartial;
+        int current = wasPartial ? Current : FileTree.Root, selected = wasPartial ? _selectedNode : SunburstControl.NoNode;
+        Tree = tree;
+        IsPartial = partial;
+        Navigate(current);
+        if (selected != SunburstControl.NoNode) SelectedNode = selected;
+        if (partial)
+        {
+            SearchSummary = "La recherche sera disponible à la fin de l'analyse.";
+            TypesHeader = "La répartition par type sera calculée à la fin de l'analyse.";
+        }
+        Show(Screen.Result);
     }
 
     void UpdateProgress()
@@ -294,6 +347,9 @@ public sealed class MainViewModel : ViewModelBase
         ScanCounters = $"{SizeFormat.Count(files)} fichiers — {SizeFormat.Format(bytes)} — {_clock.Elapsed.TotalSeconds:0} s";
         ScanPath = _progress.CurrentPath;
         if (_wholeVolume && _volume!.Used > 0) ScanPercent = Math.Min(100.0 * bytes / _volume.Used, 100);
+        if (IsPartial)
+            StatusText = $"Analyse en cours : {ScanCounters}. Résultat partiel, complété au fil de l'analyse ; " +
+                         "suppression, recherche et types disponibles à la fin.";
     }
 
     string BuildStatus(FileTree tree, ScanProgress progress, string engineName)

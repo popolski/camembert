@@ -89,6 +89,9 @@ public sealed class StandardScanEngineTests : IDisposable
 
         // Ni boucle ni double comptage : seuls un.bin, deux.bin et b.bin comptent.
         Assert.Equal(1700, tree.Size(FileTree.Root));
+        // Arbre publié pour les résultats partiels : c'est bien celui qui est rendu, et une copie en donne le même total.
+        Assert.Same(tree, progress.Tree);
+        Assert.Equal(1700, progress.Tree!.Snapshot().Size(FileTree.Root));
         Assert.Equal(3, progress.Files);
         Assert.Equal(1700, progress.Bytes);
         Assert.Equal(["a", "b.bin", "interdit"], ChildNames(tree, FileTree.Root));
