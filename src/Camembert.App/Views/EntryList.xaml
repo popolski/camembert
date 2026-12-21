@@ -6,7 +6,8 @@
               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
               ScrollViewer.HorizontalScrollBarVisibility="Auto"
               SelectionChanged="OnSelectionChanged" MouseDoubleClick="OnMouseDoubleClick" KeyDown="OnKeyDown"
-              ContextMenuOpening="OnContextMenuOpening">
+              ContextMenuOpening="OnContextMenuOpening"
+              PreviewMouseLeftButtonDown="OnPress" PreviewMouseMove="OnDragMove" MouseLeave="OnLeave">
         <ListView.ContextMenu>
             <ContextMenu>
                 <MenuItem x:Name="EnterItem" Header="Entrer dans le dossier" Click="OnEnter" />
@@ -29,14 +30,14 @@
                     </GridViewColumn.Header>
                     <GridViewColumn.CellTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Path}">
-                                <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" Fill="{Binding Color}" VerticalAlignment="Center" />
+                            <DockPanel ToolTip="{Binding Path}">
+                                <Ellipse Width="11" Height="11" Fill="{Binding Color}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="8,0" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Name}" />
-                                    <TextBlock Text="{Binding Location}" Visibility="{Binding LocationVisibility}" Foreground="{DynamicResource SecondaryText}" FontSize="11" />
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Location}" Visibility="{Binding LocationVisibility}" Foreground="{DynamicResource SecondaryText}" FontSize="11" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                            </StackPanel>
+                            </DockPanel>
                         </DataTemplate>
                     </GridViewColumn.CellTemplate>
                 </GridViewColumn>

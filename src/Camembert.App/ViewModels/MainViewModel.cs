@@ -88,6 +88,7 @@ public sealed class MainViewModel : ViewModelBase
         DeleteBasketCommand = new RelayCommand(_ => _ = DeleteAsync(_basket!.Items.ToArray(), fromList: true), () => HasBasketItems && !IsDeleting);
         DeleteCommand = new RelayCommand(target => _ = DeleteAsync(Targets(target), fromList: false), () => Page is Page.Explore or Page.BigFiles && HasFocus && !IsDeleting && !IsPartial);
         RevealFocusCommand = new RelayCommand(_ => Reveal(_focusNode), () => HasFocus);
+        ShowTabCommand = new RelayCommand(tab => SelectedTab = int.Parse((string)tab!));
         SearchTypeCommand = new RelayCommand(row => SearchType((TypeRow)row!), () => SelectedType is { Extension.Length: > 0 } && !IsPartial);
 
         ContentList.UserSelected = row => { if (row is not null) SelectedNode = row.Id; };
@@ -130,6 +131,8 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Envoyer toute la liste à supprimer à la Corbeille Windows, après confirmation.</summary>
     public ICommand DeleteBasketCommand { get; }
     public ICommand RevealFocusCommand { get; }
+    /// <summary>Changer le contenu du panneau à droite du dessin. Paramètre : voir <see cref="SelectedTab"/>.</summary>
+    public ICommand ShowTabCommand { get; }
     /// <summary>Lister dans l'onglet Recherche tous les fichiers du type choisi.</summary>
     public ICommand SearchTypeCommand { get; }
 
@@ -170,7 +173,8 @@ public sealed class MainViewModel : ViewModelBase
     public bool HasFinalTree => IsResult && !IsPartial;
     public bool NeedsAnalysis => !HasFinalTree;
     public bool IsAnalyzing => IsScanning || IsPartial;
-    public bool ShowsBasket => HasFinalTree && Page is Page.Explore or Page.BigFiles or Page.Duplicates;
+    /// <summary>Zone « à supprimer ». Sur Doublons, qui a ses propres cases à cocher, seulement si elle a quelque chose à dire.</summary>
+    public bool ShowsBasket => HasFinalTree && (Page is Page.Explore or Page.BigFiles || Page == Page.Duplicates && (HasBasketItems || BasketMessage.Length > 0));
 
     void RaiseTreeState()
     {
@@ -311,6 +315,7 @@ public sealed class MainViewModel : ViewModelBase
                 BigFiles.SetTree(tree, _search);
                 Duplicates.SetTree(tree);
                 StatusText = BuildStatus(tree, progress, engineName) + fallbackNote;
+                StatusShort = $"{SizeFormat.Count(progress.Files)} fichiers — {engineName}{fallbackNote}";
                 ReportAccess(tree, progress, engine is StandardScanEngine);
                 Remember(tree, progress);
                 if (Page == Page.Home) Home.Refresh();
@@ -425,7 +430,7 @@ public sealed class MainViewModel : ViewModelBase
         ScanPath = _progress.CurrentPath;
         if (_wholeVolume && _volume!.Used > 0) ScanPercent = Math.Min(100.0 * bytes / _volume.Used, 100);
         if (IsPartial)
-            StatusText = $"Analyse en cours : {ScanCounters}. Résultat partiel, complété au fil de l'analyse ; " +
+            StatusShort = StatusText = $"Analyse en cours : {ScanCounters}. Résultat partiel, complété au fil de l'analyse ; " +
                          "suppression, recherche et types disponibles à la fin.";
     }
 
@@ -465,18 +470,17 @@ public sealed class MainViewModel : ViewModelBase
     List<Crumb> _crumbs = [];
     public List<Crumb> Crumbs { get => _crumbs; private set => Set(ref _crumbs, value); }
 
-    string _statusText = "", _currentName = "", _currentSizeText = "", _listHeader = "", _infoTitle = "", _infoPath = "";
+    string _statusText = "", _statusShort = "", _currentName = "", _listHeader = "", _infoTitle = "", _infoPath = "";
+    /// <summary>Une ligne sous le dessin ; <see cref="StatusText"/> donne tout le détail au survol.</summary>
+    public string StatusShort { get => _statusShort; private set => Set(ref _statusShort, value); }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
-    public string CurrentName { get => _currentName; private set { if (Set(ref _currentName, value)) Raise(nameof(CenterName)); } }
-    /// <summary>Nom court pour le centre du diagramme : le dernier segment quand la racine analysée est un chemin long.</summary>
-    public string CenterName => Path.GetFileName(_currentName.TrimEnd('\\')) is { Length: > 0 } leaf ? leaf : _currentName;
-    public string CurrentSizeText { get => _currentSizeText; private set => Set(ref _currentSizeText, value); }
+    public string CurrentName { get => _currentName; private set => Set(ref _currentName, value); }
     public string ListHeader { get => _listHeader; private set => Set(ref _listHeader, value); }
     public string InfoTitle { get => _infoTitle; private set => Set(ref _infoTitle, value); }
     public string InfoPath { get => _infoPath; private set => Set(ref _infoPath, value); }
 
     int _selectedTab;
-    /// <summary>0 = contenu du dossier, 1 = recherche, 2 = aperçu.</summary>
+    /// <summary>0 = contenu du dossier, 1 = recherche, 2 = aperçu, 3 = types.</summary>
     public int SelectedTab { get => _selectedTab; set => Set(ref _selectedTab, value); }
 
     /// <summary>Dossier affiché au centre du diagramme et dans la liste.</summary>
@@ -543,8 +547,7 @@ public sealed class MainViewModel : ViewModelBase
         ContentList.Load(tree, children, _createContentRow);
         Crumbs = crumbs;
         CurrentName = node == FileTree.Root ? _rootPath : tree.Name(node);
-        CurrentSizeText = SizeFormat.Format(total);
-        ListHeader = $"{SizeFormat.Count(children.Length)} éléments dans {CurrentName}";
+        ListHeader = $"{SizeFormat.Count(children.Length)} élément{(children.Length > 1 ? "s" : "")}";
         ShowInfo(SunburstControl.NoNode);
         Raise(nameof(CanGoUp));
         CommandManager.InvalidateRequerySuggested();
@@ -562,18 +565,40 @@ public sealed class MainViewModel : ViewModelBase
 
     void ShowInfo(int node)
     {
+        ShowCenter();
         if (Tree is null || node == SunburstControl.NoNode)
         {
-            InfoTitle = IsTreemap
-                ? "Double-clic ou molette vers l'avant : entrer dans le dossier sous le pointeur. Molette vers l'arrière ou Retour arrière : remonter."
-                : "Double-clic ou molette vers l'avant : entrer dans un dossier. Clic au centre, molette vers l'arrière ou Retour arrière : remonter.";
-            InfoPath = "";
+            InfoTitle = "";
+            InfoPath = IsTreemap
+                ? "Double-clic : entrer dans un dossier. Molette vers l'arrière : remonter. Clic droit : actions."
+                : "Clic : entrer dans un dossier. Clic au centre : remonter. Clic droit : actions.";
             return;
         }
         long size = Tree.Size(node);
         InfoTitle = $"{Tree.Name(node)} — {SizeFormat.Format(size)} — {EntryRow.Percent(size, Tree.Size(Current))} de {CurrentName}";
         InfoPath = Tree.GetPath(node);
     }
+
+    /// <summary>Centre des anneaux : l'élément survolé, sinon le dossier affiché.</summary>
+    void ShowCenter()
+    {
+        if (Tree is not { } tree) return;
+        bool over = _hoveredNode != SunburstControl.NoNode;
+        CenterName = over ? tree.Name(_hoveredNode) : Path.GetFileName(CurrentName.TrimEnd('\\')) is { Length: > 0 } leaf ? leaf : CurrentName;
+        CenterSize = SizeFormat.Format(tree.Size(over ? _hoveredNode : Current));
+        CenterNote = over ? EntryRow.Percent(tree.Size(_hoveredNode), tree.Size(Current)) : CanGoUp ? "remonter" : "";
+        int node = _hoveredNode;
+        while (node > FileTree.Root && tree.Parent(node) != Current) node = tree.Parent(node);
+        HighlightedRow = node > FileTree.Root ? node : SunburstControl.NoNode;
+    }
+
+    string _centerName = "", _centerSize = "", _centerNote = "";
+    public string CenterName { get => _centerName; private set => Set(ref _centerName, value); }
+    public string CenterSize { get => _centerSize; private set => Set(ref _centerSize, value); }
+    public string CenterNote { get => _centerNote; private set => Set(ref _centerNote, value); }
+    int _highlightedRow = SunburstControl.NoNode;
+    /// <summary>Ligne de la liste qui contient l'élément survolé dans le dessin.</summary>
+    public int HighlightedRow { get => _highlightedRow; private set => Set(ref _highlightedRow, value); }
 
     // ---------------------------------------------------------------- actions sur les éléments
 
@@ -587,6 +612,7 @@ public sealed class MainViewModel : ViewModelBase
     void SetFocus(int node)
     {
         _focusNode = node;
+        Raise(nameof(HasFocus));
         FocusText = HasFocus ? $"{Tree!.Name(node)} — {SizeFormat.Format(Tree.Size(node))}" : "Aucun élément choisi";
         CommandManager.InvalidateRequerySuggested();
     }
@@ -780,7 +806,7 @@ public sealed class MainViewModel : ViewModelBase
     bool _isDeleting;
     public string BasketSummary { get => _basketSummary; private set => Set(ref _basketSummary, value); }
     /// <summary>Compte rendu de la dernière suppression ou du dernier ajout à la liste.</summary>
-    public string BasketMessage { get => _basketMessage; private set => Set(ref _basketMessage, value); }
+    public string BasketMessage { get => _basketMessage; private set { if (Set(ref _basketMessage, value)) Raise(nameof(ShowsBasket)); } }
     public bool HasBasketItems => _basket is { Items.Count: > 0 };
     public bool IsDeleting { get => _isDeleting; private set { if (Set(ref _isDeleting, value)) CommandManager.InvalidateRequerySuggested(); } }
 
@@ -804,11 +830,18 @@ public sealed class MainViewModel : ViewModelBase
             long total = tree.Size(FileTree.Root);
             BasketList.Load(tree, ids, id => new EntryRow(tree, id, total, Palette.SmallItemBrush, showLocation: true));
             BasketSummary = ids.Length == 0
-                ? "Liste à supprimer vide. Pour supprimer en une fois des éléments de dossiers différents, ajoutez-les-y ; « Supprimer… » agit tout de suite sur l'élément choisi."
+                ? "Glissez ici ce qui doit partir à la Corbeille. Rien n'est supprimé avant votre confirmation."
                 : $"Liste à supprimer : {Plural(ids.Length, "élément", "éléments")}, {SizeFormat.Format(basket.TotalSize)}, récupérables une fois la Corbeille vidée.";
         }
         Raise(nameof(HasBasketItems));
+        Raise(nameof(ShowsBasket));
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Éléments lâchés sur la zone « à supprimer ».</summary>
+    public void Collect(int[] nodes)
+    {
+        if (!IsDeleting && !IsPartial) AddToBasket(nodes);
     }
 
     void AddToBasket(object? parameter)

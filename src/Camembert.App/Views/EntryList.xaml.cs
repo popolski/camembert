@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Camembert.App.Controls;
 using Camembert.App.ViewModels;
 
 namespace Camembert.App.Views;
@@ -15,6 +16,63 @@ public partial class EntryList : UserControl
 
     /// <summary>Largeur de la colonne « Nom », plus grande quand la liste occupe toute la page.</summary>
     public double NameWidth { get => NameColumn.Width; set => NameColumn.Width = value; }
+
+    /// <summary>Liste réduite au nom et à la taille, à côté du dessin.</summary>
+    public bool Simple
+    {
+        set
+        {
+            if (!value) return;
+            var columns = ((GridView)List.View).Columns;
+            while (columns.Count > 2) columns.RemoveAt(2);
+            SizeChanged += (_, e) => NameColumn.Width = Math.Max(e.NewSize.Width - 88 - 28, 80);
+        }
+    }
+
+    public static readonly DependencyProperty HighlightedNodeProperty = DependencyProperty.Register(nameof(HighlightedNode), typeof(int), typeof(EntryList),
+        new PropertyMetadata(-1, (d, e) => ((EntryList)d).Highlight((int)e.NewValue)));
+    /// <summary>Élément survolé dans le dessin : sa ligne s'éclaire.</summary>
+    public int HighlightedNode { get => (int)GetValue(HighlightedNodeProperty); set => SetValue(HighlightedNodeProperty, value); }
+
+    ListViewItem? _lit;
+    void Highlight(int node)
+    {
+        _lit?.ClearValue(BackgroundProperty);
+        _lit = Model?.IndexOf(node) is >= 0 and var index ? List.ItemContainerGenerator.ContainerFromIndex(index) as ListViewItem : null;
+        _lit?.SetResourceReference(BackgroundProperty, "Track");
+    }
+
+    // ------------------------------------------------ glisser vers la zone « à supprimer », et survol lié au dessin
+    int[] _pressed = [];
+    Point _pressedAt;
+
+    EntryRow? RowAt(object source) => source is DependencyObject d && ItemsControl.ContainerFromElement(List, d) is ListViewItem { Content: EntryRow row } ? row : null;
+
+    void OnPress(object sender, MouseButtonEventArgs e)
+    {
+        _pressedAt = e.GetPosition(this);
+        // Relevé avant que le clic ne réduise la sélection à une ligne : on emporte toute la sélection.
+        _pressed = IsBasket || RowAt(e.OriginalSource) is not { } row ? [] : SelectedIds.Contains(row.Id) ? SelectedIds : [row.Id];
+    }
+
+    void OnDragMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed)
+        {
+            if (_pressed.Length == 0 || !NodeDrag.Started(_pressedAt, e.GetPosition(this))) return;
+            var nodes = _pressed;
+            _pressed = [];
+            e.Handled = true;
+            NodeDrag.Start(List, nodes);
+            return;
+        }
+        if (Model?.Kind == ListKind.Content && Main is { } main) main.HoveredNode = RowAt(e.OriginalSource)?.Id ?? SunburstControl.NoNode;
+    }
+
+    void OnLeave(object sender, MouseEventArgs e)
+    {
+        if (Model?.Kind == ListKind.Content && Main is { } main) main.HoveredNode = SunburstControl.NoNode;
+    }
 
     EntryListViewModel? Model => DataContext as EntryListViewModel;
     MainViewModel? Main => Window.GetWindow(this)?.DataContext as MainViewModel;

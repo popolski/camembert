@@ -90,41 +90,40 @@ droits laisse plus de 1 Go de côté, un bandeau le dit et propose cette analyse
   sont conservés à chaque rafraîchissement et à la fin. Suppression, liste à supprimer, recherche et types ne
   s'activent qu'une fois l'analyse terminée, car les tailles sont encore incomplètes. La barre d'état montre
   l'avancement et un bouton « Annuler l'analyse » .
-- **Deux vues**, au choix au-dessus du dessin (mémorisé) :
-  - **Cercles** : le disque central est le dossier courant, chaque anneau un niveau (6 au plus).
-    Clic au centre : remonter. Le changement de dossier est animé (250 ms), sauf si les animations sont coupées.
-  - **Rectangles** : chaque fichier est un rectangle d'aire proportionnelle à sa taille, rangé dans le rectangle de
-    son dossier ; les gros fichiers isolés sautent aux yeux. Couleurs par dossier (celles de la liste) ou, case
-    « Couleurs par type de fichier », par type (celles de l'onglet Types). Les éléments trop petits pour être
-    dessinés sont regroupés en un rectangle gris ; ils restent dans la liste et la recherche.
-
-  Dans les deux vues : survol = nom, taille, pourcentage, chemin ; clic = sélection, reportée dans la liste ;
-  double-clic ou molette vers l'avant = entrer dans le dossier sous le pointeur ; molette vers l'arrière ou
-  Retour arrière = remonter ; clic droit = menu.
-- **Liste** (onglet « Contenu du dossier ») : nom, taille, pourcentage, type, date de modification. Clic sur un
-  en-tête : tri, second clic : ordre inverse. Sélection multiple avec Ctrl et Maj. Double-clic ou Entrée : entrer
-  dans un dossier. Clic droit : mêmes actions ; Ctrl+C copie les chemins sélectionnés.
-- **Recherche** (onglet « Recherche » ou champ en haut à droite) : porte sur toute l'analyse, sans relire le disque.
+- **Anneaux** : le disque central est le dossier courant, chaque anneau un niveau (4 au plus). Une teinte par gros
+  élément, gardée par tout son contenu ; les petits éléments sont regroupés en gris. Nom et taille s'écrivent sur les
+  arcs assez grands ; le centre montre l'élément survolé.
+  Clic sur un dossier : y entrer. Clic au centre, molette vers l'arrière ou Retour arrière : remonter. Clic sur un
+  fichier : le choisir. Clic droit : menu. Le changement de dossier est animé (250 ms), sauf animations coupées.
+- **Liste**, à droite : les éléments du dossier, liés au dessin (survoler l'un éclaire l'autre). Clic sur un en-tête :
+  tri, second clic : ordre inverse. Sélection multiple avec Ctrl et Maj. Double-clic ou Entrée : entrer dans un
+  dossier. Ctrl+C copie les chemins sélectionnés.
+- **Menu « … »**, en haut à droite : recherche détaillée, types de fichiers, vue en rectangles, relancer l'analyse.
+- **Rectangles** (menu « … », choix mémorisé) : chaque fichier est un rectangle d'aire proportionnelle à sa taille,
+  rangé dans celui de son dossier ; les gros fichiers isolés sautent aux yeux. Couleurs par dossier ou par type de
+  fichier. Ici, clic = choisir, double-clic = entrer.
+- **Nombre de fichiers et moteur utilisé** : sous le dessin ; le détail (durée, écart avec Windows) au survol.
+- **Recherche** (champ en haut à droite ; critères détaillés à droite du dessin) : porte sur toute l'analyse, sans relire le disque.
   Critères cumulables : partie du nom (sans distinction de casse), extensions (`mp4, mkv`), catégorie, fichiers ou
   dossiers, taille minimale et maximale (`500 Mo`, `1,5 Go` ; un nombre seul est en Mo).
   Double-clic sur un résultat : l'afficher dans son dossier, dans le diagramme et la liste.
-- **Types** (onglet) : espace occupé par extension sur toute l'analyse (taille, pourcentage, nombre de fichiers,
+- **Types** (menu « … ») : espace occupé par extension sur toute l'analyse (taille, pourcentage, nombre de fichiers,
   catégorie). Clic sur un type : ses fichiers sont mis en évidence dans la vue Rectangles (le reste est estompé).
-  Double-clic ou Entrée : lister tous ses fichiers dans l'onglet Recherche.
+  Double-clic ou Entrée : lister tous ses fichiers dans la recherche.
 - **Fil d'Ariane** : clic sur un niveau pour y revenir.
-- **Élément choisi** : le dernier élément sélectionné, dans le dessin ou dans une liste, est rappelé sous le
-  dessin avec ses actions : « Aperçu », « Supprimer… », « Ajouter à la liste à supprimer », « Ouvrir dans l'Explorateur ».
+- **Élément choisi** : le dernier élément sélectionné, dans le dessin ou dans une liste, est rappelé sous la
+  liste avec ses actions : « Aperçu », « Supprimer… », « Ajouter à la liste », « Ouvrir » (dans l'Explorateur).
 - **Aperçu** (bouton, clic droit ou touche Espace dans une liste) : image (JPEG, PNG, GIF, BMP, WebP, TIFF), texte
   (64 Ko au plus, encodage détecté), PDF page par page, vidéo (durée, dimensions, miniature) ; pour le reste, nom,
   taille, dates et chemin. Un fichier cloud non téléchargé n'est jamais lu, pour ne pas déclencher son téléchargement.
 
 ## Suppression
 
-- **Supprimer…** (bouton sous le dessin, clic droit, ou touche **Suppr**) : l'élément choisi, ou toute la sélection
+- **Supprimer…** (bouton sous la liste, clic droit, ou touche **Suppr**) : l'élément choisi, ou toute la sélection
   de la liste. Une confirmation affiche les chemins et la taille (« Non » par défaut), puis les éléments partent dans
   la **Corbeille Windows** (API Shell `IFileOperation`), d'où ils restent restaurables.
-- **Liste à supprimer** (en bas de la fenêtre) : pour rassembler des éléments de dossiers différents et les supprimer
-  en une fois (« Tout supprimer… »). Y ajouter un élément ne supprime rien ; un dossier remplace ce qu'il contient
+- **Zone « à supprimer »** (en bas de la fenêtre) : y glisser des éléments depuis le dessin ou une liste, pour rassembler des éléments de dossiers différents et les supprimer
+  en une fois (« Tout supprimer… »). Y déposer un élément ne supprime rien, et le lâcher ailleurs (Explorateur, autre logiciel) ne fait rien ; un dossier remplace ce qu'il contient
   déjà dans la liste, donc le total ne compte rien deux fois. « Vider la liste » la vide sans rien supprimer.
 - La Corbeille étant sur le même disque, l'espace n'est réellement libéré qu'en la vidant (Nettoyage recommandé,
   ou Windows).
@@ -191,7 +190,7 @@ Les enfants d'un dossier s'ajoutent en un seul bloc (`AddChildren`), donc un par
   précédée de l'écriture par Windows de ses données en attente ; sur un disque très sollicité, cette étape seule
   peut prendre plusieurs secondes.
 - L'écart affiché avec l'espace utilisé selon Windows vient de ces points (et, en analyse standard, des dossiers inaccessibles).
-- Les petits éléments (moins de 0,5° d'arc) sont regroupés en un segment gris dans le diagramme ; ils restent tous dans la liste.
+- Les petits éléments (moins de 1,5° d'arc) sont regroupés en un segment gris dans le diagramme ; ils restent tous dans la liste.
 - Résultat partiel : analyses standard et complète seulement. L'analyse rapide lit la MFT d'un trait dans un processus élevé et ne
   livre l'arbre qu'à la fin (une dizaine de secondes pour un disque entier).
 - Résultat partiel : un dossier pas encore lu y apparaît vide (0 octet) jusqu'au rafraîchissement suivant ; la liste

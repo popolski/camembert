@@ -225,6 +225,13 @@ public sealed class TreemapControl : SKElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (_pressed != NoNode && e.LeftButton == MouseButtonState.Pressed && NodeDrag.Started(_pressedAt, e.GetPosition(this)))
+        {
+            int node = _pressed;
+            _pressed = NoNode;
+            NodeDrag.Start(this, [node]);
+            return;
+        }
         SetCurrentValue(HoveredNodeProperty, HitTest(e.GetPosition(this)) is { Node: >= 0 } hit ? hit.Node : NoNode);
     }
 
@@ -234,16 +241,22 @@ public sealed class TreemapControl : SKElement
         SetCurrentValue(HoveredNodeProperty, NoNode);
     }
 
+    int _pressed = NoNode; // élément sous le bouton gauche enfoncé, prêt à être glissé
+    Point _pressedAt;
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
+        _pressed = NoNode;
         if (e.ClickCount == 2)
         {
             int top = TopNodeAt(e.GetPosition(this));
             if (top != NoNode && Tree?.IsDirectory(top) == true) EnterCommand?.Execute(top);
             return;
         }
-        SetCurrentValue(SelectedNodeProperty, HitTest(e.GetPosition(this)) is { Node: >= 0 } hit ? hit.Node : NoNode);
+        _pressed = HitTest(e.GetPosition(this)) is { Node: >= 0 } hit ? hit.Node : NoNode;
+        _pressedAt = e.GetPosition(this);
+        SetCurrentValue(SelectedNodeProperty, _pressed);
     }
 
     protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)

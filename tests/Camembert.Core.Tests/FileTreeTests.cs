@@ -177,9 +177,21 @@ public class FileTreeTests
         var level2 = segments.Where(s => s.Depth == 2).ToList();
         Assert.Equal(2, level2.Count);
         Assert.Equal(level1[0].Sweep, level2.Sum(s => s.Sweep), 0.01f); // les enfants remplissent l'arc du parent
-        // Teinte = angle du milieu : les enfants restent dans l'arc de teintes du parent sans lui être identiques.
-        Assert.All(level2, s => Assert.InRange(s.Hue, level1[0].Start / 360f, (level1[0].Start + level1[0].Sweep) / 360f));
+        // Une teinte par élément de premier niveau ; son contenu reste dans la même famille.
+        Assert.NotEqual(level1[0].Hue, level1[1].Hue);
+        Assert.All(level2, s => Assert.InRange(s.Hue, level1[0].Hue - 0.03f, level1[0].Hue + 0.03f));
         Assert.NotEqual(level2[0].Hue, level2[1].Hue);
+    }
+
+    [Fact]
+    public void Sunburst_gives_its_colors_to_the_content_of_a_folder_that_fills_the_circle()
+    {
+        var tree = new FileTree(@"C:\");
+        int only = tree.AddChildren(FileTree.Root, Batch(("Users", 0, true)));
+        tree.AddChildren(only, Batch(("a", 60, false), ("b", 40, false)));
+        tree.Aggregate();
+        var level2 = SunburstLayout.Build(tree, FileTree.Root).Where(s => s.Depth == 2).ToList();
+        Assert.True(Math.Abs(level2[0].Hue - level2[1].Hue) > 0.1f);
     }
 
     [Fact]

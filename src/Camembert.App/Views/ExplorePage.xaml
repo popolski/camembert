@@ -43,7 +43,20 @@
                 </DockPanel>
             </Border>
             <DockPanel Margin="12,10,12,6">
-                <Button DockPanel.Dock="Left" Content="Actualiser" Command="{Binding RefreshCommand}" Padding="12,6" Margin="0,0,12,0" ToolTip="Relancer l'analyse" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="4,0,0,0"
+                        Click="OnMore" ToolTip="Affichage et outils" AutomationProperties.Name="Affichage et outils">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Recherche détaillée" Command="{Binding ShowTabCommand}" CommandParameter="1" />
+                            <MenuItem Header="Types de fichiers" Command="{Binding ShowTabCommand}" CommandParameter="3" />
+                            <Separator />
+                            <MenuItem Header="Afficher en rectangles" IsCheckable="True" IsChecked="{Binding IsTreemap}" />
+                            <MenuItem Header="Couleurs par type de fichier" IsCheckable="True" IsChecked="{Binding ColorByType}" IsEnabled="{Binding IsTreemap}" />
+                            <Separator />
+                            <MenuItem Header="Relancer l'analyse" Command="{Binding RefreshCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <TextBox DockPanel.Dock="Right" Width="260" Margin="12,0,0,0" VerticalAlignment="Center"
                          Text="{Binding SearchName, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="Rechercher par nom" ToolTip="Rechercher un nom dans toute l'analyse" />
@@ -73,25 +86,23 @@
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MinWidth="320" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="660" MinWidth="300" />
+                    <ColumnDefinition>
+                        <ColumnDefinition.Style>
+                            <!-- Liste étroite à côté du dessin ; recherche, aperçu et types ont besoin de plus de place. -->
+                            <Style TargetType="ColumnDefinition">
+                                <Setter Property="Width" Value="1.15*" />
+                                <Style.Triggers><DataTrigger Binding="{Binding SelectedTab}" Value="0"><Setter Property="Width" Value="400" /></DataTrigger></Style.Triggers>
+                            </Style>
+                        </ColumnDefinition.Style>
+                    </ColumnDefinition>
                 </Grid.ColumnDefinitions>
 
                 <Grid Margin="12,4,4,4">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <!-- Choix de la vue -->
-                    <StackPanel Orientation="Horizontal" Margin="4,0,4,4">
-                        <RadioButton Content="Cercles" IsChecked="{Binding IsSunburst}" GroupName="Vue" Margin="0,0,14,0" />
-                        <RadioButton Content="Rectangles" IsChecked="{Binding IsTreemap}" GroupName="Vue" Margin="0,0,24,0" />
-                        <CheckBox Content="Couleurs par type de fichier" IsChecked="{Binding ColorByType}"
-                                  Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}" />
-                    </StackPanel>
-                    <controls:TreemapControl Grid.Row="1" Tree="{Binding Tree}" Root="{Binding Current}" TopHues="{Binding TopHues}"
+                    <controls:TreemapControl Tree="{Binding Tree}" Root="{Binding Current}" TopHues="{Binding TopHues}"
                                              TypeStats="{Binding TypeStats}" ColorByType="{Binding ColorByType}" HighlightRank="{Binding HighlightRank}"
                                              SelectedNode="{Binding SelectedNode}" HoveredNode="{Binding HoveredNode}"
                                              EnterCommand="{Binding EnterCommand}" UpCommand="{Binding UpCommand}"
@@ -108,7 +119,7 @@
                             </ContextMenu>
                         </controls:TreemapControl.ContextMenu>
                     </controls:TreemapControl>
-                    <controls:SunburstControl Grid.Row="1" Visibility="{Binding IsSunburst, Converter={StaticResource Visible}}" Tree="{Binding Tree}" Segments="{Binding Segments}"
+                    <controls:SunburstControl Visibility="{Binding IsSunburst, Converter={StaticResource Visible}}" Tree="{Binding Tree}" Segments="{Binding Segments}"
                                               SelectedNode="{Binding SelectedNode}" HoveredNode="{Binding HoveredNode}"
                                               EnterCommand="{Binding EnterCommand}" UpCommand="{Binding UpCommand}" AnimationsEnabled="{Binding AnimationsEnabled}">
                         <controls:SunburstControl.ContextMenu>
@@ -124,27 +135,34 @@
                             </ContextMenu>
                         </controls:SunburstControl.ContextMenu>
                     </controls:SunburstControl>
-                    <StackPanel Grid.Row="1" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="130"
+                    <StackPanel IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="118"
                                 Visibility="{Binding IsSunburst, Converter={StaticResource Visible}}">
-                        <TextBlock Text="{Binding CenterName}" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentName}" />
-                        <TextBlock Text="{Binding CurrentSizeText}" FontSize="16" TextAlignment="Center" />
+                        <TextBlock Text="{Binding CenterName}" Style="{StaticResource Small}" TextWrapping="NoWrap" TextAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="CenterName" />
+                        <TextBlock Text="{Binding CenterSize}" Style="{StaticResource H2}" FontSize="22" TextAlignment="Center" AutomationProperties.AutomationId="CenterSize" />
+                        <TextBlock Text="{Binding CenterNote}" Style="{StaticResource Small}" FontSize="12" TextAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Grid.Row="2" Margin="4,6,4,4" MinHeight="40">
-                        <TextBlock Text="{Binding InfoTitle}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding InfoPath}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Grid.Row="1" Margin="4,8,4,0">
+                        <TextBlock Text="{Binding InfoTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Center" Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}" />
+                        <TextBlock Text="{Binding InfoPath}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" AutomationProperties.AutomationId="InfoPath" />
                     </StackPanel>
-                    <!-- Actions sur l'élément choisi (dernier sélectionné dans le diagramme ou une liste). -->
-                    <views:FileActions Grid.Row="3" Margin="4,2,4,6" />
                 </Grid>
 
-                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="{DynamicResource PanelBorder}" />
-
-                <TabControl Grid.Column="2" Margin="4,0,12,4" SelectedIndex="{Binding SelectedTab}">
+                <Border Grid.Column="1" Style="{StaticResource CardBox}" Padding="10,10,10,8" Margin="8,4,16,4">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="6,0,0,6">
+                        <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedTab}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></DockPanel.Style>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Revenir au dossier" Command="{Binding ShowTabCommand}" CommandParameter="0" Padding="12,6" />
+                        <TextBlock Text="{Binding SelectedItem.Header, ElementName=Tabs}" Style="{StaticResource H2}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <views:FileActions DockPanel.Dock="Bottom" Margin="6,8,0,0" Visibility="{Binding HasFocus, Converter={StaticResource Visible}}" />
+                <TabControl x:Name="Tabs" SelectedIndex="{Binding SelectedTab}" Background="Transparent" BorderThickness="0" Padding="0">
+                    <TabControl.ItemContainerStyle><Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed" /></Style></TabControl.ItemContainerStyle>
                     <TabItem Header="Contenu du dossier">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="{Binding ListHeader}" Foreground="{DynamicResource SecondaryText}" Margin="4,6" TextTrimming="CharacterEllipsis"
                                        AutomationProperties.AutomationId="ListHeaderText" />
-                            <views:EntryList DataContext="{Binding ContentList}" />
+                            <views:EntryList DataContext="{Binding ContentList}" Simple="True"
+                                             HighlightedNode="{Binding DataContext.HighlightedRow, RelativeSource={RelativeSource AncestorType=Window}}" />
                         </DockPanel>
                     </TabItem>
                     <TabItem Header="Recherche">
@@ -263,16 +281,18 @@
                         </DockPanel>
                     </TabItem>
                 </TabControl>
+                </DockPanel>
+                </Border>
             </Grid>
 
-            <DockPanel Grid.Row="3" Margin="14,4,14,10">
+            <DockPanel Grid.Row="3" Margin="18,4,18,4">
                 <!-- Résultat partiel : l'analyse continue derrière le diagramme -->
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0" Visibility="{Binding IsPartial, Converter={StaticResource Visible}}">
                     <ProgressBar Width="140" Height="6" VerticalAlignment="Center" Maximum="100"
                                  Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" />
                     <Button Content="Annuler l'analyse" Command="{Binding CancelCommand}" Padding="10,3" Margin="10,0,0,0" />
                 </StackPanel>
-                <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
+                <TextBlock Text="{Binding StatusShort}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText" />
             </DockPanel>
         </Grid>

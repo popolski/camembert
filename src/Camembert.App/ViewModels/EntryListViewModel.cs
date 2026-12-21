@@ -83,6 +83,7 @@ public sealed class EntryListViewModel : ViewModelBase
     public ICommand SortCommand { get; }
     public IList Rows { get; private set; } = Array.Empty<EntryRow>();
     public int Count => _ids.Length;
+    public int IndexOf(int node) => Array.IndexOf(_ids, node);
 
     public string NameHeader => Header("Nom", SortKey.Name);
     public string SizeHeader => Header("Taille", SortKey.Size);

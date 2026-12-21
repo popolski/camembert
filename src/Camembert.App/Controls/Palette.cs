@@ -11,9 +11,9 @@ public static class Palette
     /// <param name="hue">Teinte 0..1 de l'ancêtre de premier niveau ; négative = gris (regroupement).</param>
     public static SKColor Color(float hue, int depth, bool isDirectory, bool isGroup = false)
     {
-        float lightness = Math.Min(40 + depth * 5, 72);
-        if (hue < 0) return SKColor.FromHsl(225, 6, lightness);
-        return SKColor.FromHsl(hue * 360, isGroup ? 14 : isDirectory ? 62 : 34, lightness);
+        float lightness = Math.Min(48 + depth * 6, 76);
+        if (hue < 0 || isGroup) return SKColor.FromHsl(220, 9, 46);
+        return SKColor.FromHsl(hue * 360, isDirectory ? 58 : 40, lightness);
     }
 
     public static Brush Brush(float hue, bool isDirectory) => Frozen(Color(hue, 1, isDirectory));

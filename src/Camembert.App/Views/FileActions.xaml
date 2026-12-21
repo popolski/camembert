@@ -7,12 +7,12 @@
     <StackPanel>
         <TextBlock Text="{Binding FocusText}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" AutomationProperties.AutomationId="FocusText" />
         <WrapPanel>
-            <Button Content="Aperçu" Command="{Binding PreviewCommand}" Padding="10,5" Margin="0,0,6,4" />
-            <Button Content="Supprimer…" Command="{Binding DeleteCommand}" Padding="10,5" Margin="0,0,6,4"
+            <Button Content="Aperçu" Command="{Binding PreviewCommand}" Padding="8,5" Margin="0,0,5,4" />
+            <Button Content="Supprimer…" Command="{Binding DeleteCommand}" Padding="8,5" Margin="0,0,5,4"
                     ToolTip="Envoyer l'élément choisi à la Corbeille, après confirmation (touche Suppr)" />
-            <Button Content="Ajouter à la liste à supprimer" Command="{Binding AddToBasketCommand}" Padding="10,5" Margin="0,0,6,4"
+            <Button Content="Ajouter à la liste" Command="{Binding AddToBasketCommand}" Padding="8,5" Margin="0,0,5,4"
                     ToolTip="Rassembler des éléments de dossiers différents pour les supprimer en une fois. Rien n'est supprimé à cette étape." />
-            <Button Content="Ouvrir dans l'Explorateur" Command="{Binding RevealFocusCommand}" Padding="10,5" Margin="0,0,0,4" />
+            <Button Content="Ouvrir" ToolTip="Montrer l'élément dans l'Explorateur de fichiers" Command="{Binding RevealFocusCommand}" Padding="8,5" Margin="0,0,0,4" />
         </WrapPanel>
     </StackPanel>
 </UserControl>
