@@ -156,7 +156,7 @@
                     </DockPanel>
                     <views:FileActions DockPanel.Dock="Bottom" Margin="6,8,0,0" Visibility="{Binding HasFocus, Converter={StaticResource Visible}}" />
                 <TabControl x:Name="Tabs" SelectedIndex="{Binding SelectedTab}" Background="Transparent" BorderThickness="0" Padding="0">
-                    <TabControl.ItemContainerStyle><Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed" /></Style></TabControl.ItemContainerStyle>
+                    <TabControl.ItemContainerStyle><Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed" /><Setter Property="Foreground" Value="{DynamicResource Ink}" /></Style></TabControl.ItemContainerStyle>
                     <TabItem Header="Contenu du dossier">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="{Binding ListHeader}" Foreground="{DynamicResource SecondaryText}" Margin="4,6" TextTrimming="CharacterEllipsis"
