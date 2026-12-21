@@ -13,6 +13,9 @@ public partial class EntryList : UserControl
 {
     public EntryList() => InitializeComponent();
 
+    /// <summary>Largeur de la colonne « Nom », plus grande quand la liste occupe toute la page.</summary>
+    public double NameWidth { get => NameColumn.Width; set => NameColumn.Width = value; }
+
     EntryListViewModel? Model => DataContext as EntryListViewModel;
     MainViewModel? Main => Window.GetWindow(this)?.DataContext as MainViewModel;
     int[] SelectedIds => List.SelectedItems.Cast<EntryRow>().Select(r => r.Id).ToArray();

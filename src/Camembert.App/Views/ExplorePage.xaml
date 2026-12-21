@@ -1,0 +1,280 @@
+<UserControl x:Class="Camembert.App.Views.ExplorePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Camembert.App.Controls"
+             xmlns:views="clr-namespace:Camembert.App.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <Grid>
+        <!-- Aucune analyse -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsIdle, Converter={StaticResource Visible}}">
+            <TextBlock Text="Rien à explorer pour l'instant" Style="{StaticResource H2}" HorizontalAlignment="Center" />
+            <TextBlock Text="Analysez un disque ou un dossier depuis l'accueil." Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,6,0,18" />
+            <Button Style="{StaticResource Primary}" Content="Voir les disques" Command="{Binding GoCommand}" CommandParameter="Home" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Analyse en cours -->
+        <StackPanel Width="560" VerticalAlignment="Center" Visibility="{Binding IsScanning, Converter={StaticResource Visible}}">
+            <TextBlock Text="{Binding ScanTitle}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <ProgressBar Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" Maximum="100" Height="6" Margin="0,18,0,12" />
+            <TextBlock Text="{Binding ScanCounters}" FontSize="15" />
+            <TextBlock Text="{Binding ScanPath}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" Margin="0,6,0,20" />
+            <Button Content="Annuler" Command="{Binding CancelCommand}" Padding="18,8" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <!-- Résultat : fil d'Ariane, diagramme, liste et recherche -->
+        <Grid Visibility="{Binding IsResult, Converter={StaticResource Visible}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel>
+            <Border Style="{StaticResource CardBox}" BorderBrush="{DynamicResource Warn}" Padding="16,10" Margin="12,12,12,2"
+                    Visibility="{Binding HasAccessNotice, Converter={StaticResource Visible}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Analyse complète" Command="{Binding CompleteScanCommand}" Margin="16,0,0,0"
+                            Visibility="{Binding CanCompleteScan, Converter={StaticResource Visible}}" ToolTip="Relancer avec les droits d'administrateur, en lecture seule" />
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{DynamicResource Warn}" Margin="0,0,14,0" />
+                    <TextBlock Text="{Binding AccessNotice}" Style="{StaticResource Small}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" AutomationProperties.AutomationId="AccessNotice" />
+                </DockPanel>
+            </Border>
+            <DockPanel Margin="12,10,12,6">
+                <Button DockPanel.Dock="Left" Content="Actualiser" Command="{Binding RefreshCommand}" Padding="12,6" Margin="0,0,12,0" ToolTip="Relancer l'analyse" />
+                <TextBox DockPanel.Dock="Right" Width="260" Margin="12,0,0,0" VerticalAlignment="Center"
+                         Text="{Binding SearchName, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Rechercher par nom" ToolTip="Rechercher un nom dans toute l'analyse" />
+                <TextBlock DockPanel.Dock="Right" Text="&#xE721;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" />
+                <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalAlignment="Center">
+                    <ItemsControl ItemsSource="{Binding Crumbs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{Binding Name}" Padding="8,5" Background="Transparent" BorderThickness="0"
+                                            Command="{Binding DataContext.EnterCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Id}" />
+                                    <TextBlock Text="›" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="2,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+            </StackPanel>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="320" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="660" MinWidth="300" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Margin="12,4,4,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!-- Choix de la vue -->
+                    <StackPanel Orientation="Horizontal" Margin="4,0,4,4">
+                        <RadioButton Content="Cercles" IsChecked="{Binding IsSunburst}" GroupName="Vue" Margin="0,0,14,0" />
+                        <RadioButton Content="Rectangles" IsChecked="{Binding IsTreemap}" GroupName="Vue" Margin="0,0,24,0" />
+                        <CheckBox Content="Couleurs par type de fichier" IsChecked="{Binding ColorByType}"
+                                  Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+                    <controls:TreemapControl Grid.Row="1" Tree="{Binding Tree}" Root="{Binding Current}" TopHues="{Binding TopHues}"
+                                             TypeStats="{Binding TypeStats}" ColorByType="{Binding ColorByType}" HighlightRank="{Binding HighlightRank}"
+                                             SelectedNode="{Binding SelectedNode}" HoveredNode="{Binding HoveredNode}"
+                                             EnterCommand="{Binding EnterCommand}" UpCommand="{Binding UpCommand}"
+                                             Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}">
+                        <controls:TreemapControl.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Entrer dans le dossier" Command="{Binding EnterSelectedCommand}" />
+                                <MenuItem Header="Aperçu" Command="{Binding PreviewCommand}" />
+                                <MenuItem Header="Ouvrir dans l'Explorateur" Command="{Binding RevealCommand}" />
+                                <MenuItem Header="Copier le chemin" Command="{Binding CopyPathCommand}" />
+                                <Separator />
+                                <MenuItem Header="Supprimer…" Command="{Binding DeleteCommand}" InputGestureText="Suppr" />
+                                <MenuItem Header="Ajouter à la liste à supprimer" Command="{Binding AddToBasketCommand}" />
+                            </ContextMenu>
+                        </controls:TreemapControl.ContextMenu>
+                    </controls:TreemapControl>
+                    <controls:SunburstControl Grid.Row="1" Visibility="{Binding IsSunburst, Converter={StaticResource Visible}}" Tree="{Binding Tree}" Segments="{Binding Segments}"
+                                              SelectedNode="{Binding SelectedNode}" HoveredNode="{Binding HoveredNode}"
+                                              EnterCommand="{Binding EnterCommand}" UpCommand="{Binding UpCommand}" AnimationsEnabled="{Binding AnimationsEnabled}">
+                        <controls:SunburstControl.ContextMenu>
+                            <!-- Le clic droit sélectionne le segment ; les commandes agissent sur la sélection. -->
+                            <ContextMenu>
+                                <MenuItem Header="Entrer dans le dossier" Command="{Binding EnterSelectedCommand}" />
+                                <MenuItem Header="Aperçu" Command="{Binding PreviewCommand}" />
+                                <MenuItem Header="Ouvrir dans l'Explorateur" Command="{Binding RevealCommand}" />
+                                <MenuItem Header="Copier le chemin" Command="{Binding CopyPathCommand}" />
+                                <Separator />
+                                <MenuItem Header="Supprimer…" Command="{Binding DeleteCommand}" InputGestureText="Suppr" />
+                                <MenuItem Header="Ajouter à la liste à supprimer" Command="{Binding AddToBasketCommand}" />
+                            </ContextMenu>
+                        </controls:SunburstControl.ContextMenu>
+                    </controls:SunburstControl>
+                    <StackPanel Grid.Row="1" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="130"
+                                Visibility="{Binding IsSunburst, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding CenterName}" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentName}" />
+                        <TextBlock Text="{Binding CurrentSizeText}" FontSize="16" TextAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Margin="4,6,4,4" MinHeight="40">
+                        <TextBlock Text="{Binding InfoTitle}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding InfoPath}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <!-- Actions sur l'élément choisi (dernier sélectionné dans le diagramme ou une liste). -->
+                    <views:FileActions Grid.Row="3" Margin="4,2,4,6" />
+                </Grid>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="{DynamicResource PanelBorder}" />
+
+                <TabControl Grid.Column="2" Margin="4,0,12,4" SelectedIndex="{Binding SelectedTab}">
+                    <TabItem Header="Contenu du dossier">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ListHeader}" Foreground="{DynamicResource SecondaryText}" Margin="4,6" TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.AutomationId="ListHeaderText" />
+                            <views:EntryList DataContext="{Binding ContentList}" />
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Recherche">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="4,8,4,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Nom" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox Grid.Column="1" Margin="0,0,12,6" Text="{Binding SearchName, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Nom contient" ToolTip="Partie du nom, sans distinction de casse" />
+                                <TextBlock Grid.Column="2" Text="Extensions" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox Grid.Column="3" Margin="0,0,0,6" Text="{Binding SearchExtensions, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Extensions" ToolTip="Une ou plusieurs extensions : mp4, mkv" />
+
+                                <TextBlock Grid.Row="1" Text="Catégorie" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,6" ItemsSource="{Binding CategoryChoices}" SelectedIndex="{Binding SearchCategory}"
+                                          AutomationProperties.Name="Catégorie" />
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="Éléments" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox Grid.Row="1" Grid.Column="3" Margin="0,0,0,6" ItemsSource="{Binding KindChoices}" SelectedIndex="{Binding SearchKind}"
+                                          AutomationProperties.Name="Éléments" />
+
+                                <TextBlock Grid.Row="2" Text="Taille min." VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" Text="{Binding SearchMinSize, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Taille minimale" ToolTip="Exemples : 500 Mo, 1,5 Go. Un nombre seul est en Mo." />
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="Taille max." VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <DockPanel Grid.Row="2" Grid.Column="3">
+                                    <Button DockPanel.Dock="Right" Content="Effacer" Command="{Binding ClearSearchCommand}" Padding="10,4" Margin="8,0,0,0" ToolTip="Vider tous les critères" />
+                                    <TextBox Text="{Binding SearchMaxSize, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="Taille maximale" ToolTip="Exemples : 500 Mo, 1,5 Go. Un nombre seul est en Mo." />
+                                </DockPanel>
+                            </Grid>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding SearchSummary}" Foreground="{DynamicResource SecondaryText}" Margin="4,4,4,6" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="SearchSummary" />
+                            <views:EntryList DataContext="{Binding SearchList}" />
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem Header="Aperçu">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding Preview}">
+                            <StackPanel Margin="8">
+                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.AutomationId="PreviewTitle" />
+                                <ItemsControl ItemsSource="{Binding Details}" Margin="0,8,0,4">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="190" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Key}" Foreground="{DynamicResource SecondaryText}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding Note}" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap" Margin="0,4"
+                                           Visibility="{Binding HasNote, Converter={StaticResource Visible}}" AutomationProperties.AutomationId="PreviewNote" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6" Visibility="{Binding HasPages, Converter={StaticResource Visible}}">
+                                    <Button Content="Page précédente" Command="{Binding PreviousPageCommand}" Padding="10,4" />
+                                    <Button Content="Page suivante" Command="{Binding NextPageCommand}" Padding="10,4" Margin="6,0,10,0" />
+                                    <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" AutomationProperties.AutomationId="PreviewPage" />
+                                </StackPanel>
+                                <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="900" HorizontalAlignment="Left" Margin="0,6"
+                                       Visibility="{Binding HasImage, Converter={StaticResource Visible}}" AutomationProperties.Name="Aperçu en image" />
+                                <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" TextWrapping="NoWrap" MaxHeight="600" Margin="0,6"
+                                         HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                         Visibility="{Binding HasText, Converter={StaticResource Visible}}" AutomationProperties.Name="Aperçu en texte" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Types">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding TypesHeader}" Foreground="{DynamicResource SecondaryText}" TextWrapping="Wrap" Margin="4,6"
+                                       AutomationProperties.AutomationId="TypesHeader" />
+                            <ListView x:Name="TypeList" ItemsSource="{Binding TypeRows}" SelectedItem="{Binding SelectedType}" SelectionMode="Single"
+                                      VirtualizingPanel.IsVirtualizing="True" MouseDoubleClick="OnTypeDoubleClick" KeyDown="OnTypeKeyDown">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Type" Width="150">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                        <TextBlock Text="{Binding Label}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Catégorie" Width="150" DisplayMemberBinding="{Binding Category}" />
+                                        <GridViewColumn Header="Taille" Width="90">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate><TextBlock Text="{Binding SizeText}" TextAlignment="Right" Width="72" /></DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="%" Width="62">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate><TextBlock Text="{Binding PercentText}" TextAlignment="Right" Width="44" Foreground="{DynamicResource SecondaryText}" /></DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Fichiers" Width="90">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate><TextBlock Text="{Binding CountText}" TextAlignment="Right" Width="72" /></DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+
+            <DockPanel Grid.Row="3" Margin="14,4,14,10">
+                <!-- Résultat partiel : l'analyse continue derrière le diagramme -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0" Visibility="{Binding IsPartial, Converter={StaticResource Visible}}">
+                    <ProgressBar Width="140" Height="6" VerticalAlignment="Center" Maximum="100"
+                                 Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" />
+                    <Button Content="Annuler l'analyse" Command="{Binding CancelCommand}" Padding="10,3" Margin="10,0,0,0" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusText}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>

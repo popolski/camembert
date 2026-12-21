@@ -7,3 +7,4 @@ TestResults/
 # Créés à côté de l'exécutable pendant les essais
 journaux/
 Camembert.settings.json
+Camembert.historique.jsonl

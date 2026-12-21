@@ -1,0 +1,74 @@
+<UserControl x:Class="Camembert.App.Views.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Camembert.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,26,36,30" MaxWidth="1100">
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Choisir un dossier…" Command="{Binding ChooseFolderCommand}" VerticalAlignment="Center" />
+                <StackPanel>
+                    <TextBlock Text="Vos disques" Style="{StaticResource H1}" />
+                    <TextBlock Text="{Binding HomeMessage}" Style="{StaticResource Small}" Foreground="{DynamicResource WarningText}" AutomationProperties.AutomationId="HomeMessage" />
+                </StackPanel>
+            </DockPanel>
+
+            <ItemsControl ItemsSource="{Binding Home.Disks}" Margin="0,0,-14,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBox}" Width="348" Margin="0,0,14,14">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Grid Width="104" Height="104">
+                                        <controls:DiskRing Value="{Binding UsedPercent, Mode=OneWay}" Stroke="{Binding Brush}" Track="{DynamicResource Track}"
+                                                           Animated="{Binding DataContext.AnimationsEnabled, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                        <TextBlock Text="{Binding PercentText}" Style="{StaticResource H2}" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Small}" />
+                                        <TextBlock Text="{Binding FreeText}" Style="{StaticResource H2}" FontSize="21" Margin="0,2" />
+                                        <TextBlock Text="{Binding CapacityText}" Style="{StaticResource Small}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Text="{Binding LastText}" Style="{StaticResource Small}" Margin="0,16,0,12" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource Primary}" Content="Analyser" CommandParameter="{Binding Root}"
+                                            Command="{Binding DataContext.ScanCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            AutomationProperties.Name="{Binding Title}" ToolTip="Analyse tout le disque. Windows peut demander les droits d'administrateur." />
+                                    <Button Style="{StaticResource Link}" Content="sans droits administrateur" Margin="6,0,0,0" CommandParameter="{Binding Root}"
+                                            Command="{Binding DataContext.StandardScanCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            Visibility="{Binding IsNtfs, Converter={StaticResource Visible}}"
+                                            ToolTip="Les dossiers interdits à votre compte ne seront pas comptés." />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="À traiter" Style="{StaticResource H2}" Margin="0,16,0,12" />
+            <TextBlock Text="Rien à signaler : aucun disque presque plein, rien de notable à nettoyer." Style="{StaticResource Small}"
+                       Visibility="{Binding Home.NothingToDo, Converter={StaticResource Visible}}" />
+            <ItemsControl ItemsSource="{Binding Home.Alerts}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBox}" Padding="18,12" Margin="0,0,0,10">
+                            <DockPanel>
+                                <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" MinWidth="110" VerticalAlignment="Center" Margin="16,0,0,0"
+                                        Content="{Binding ActionLabel}" Command="{Binding Command}" AutomationProperties.Name="{Binding ActionName}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Small}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

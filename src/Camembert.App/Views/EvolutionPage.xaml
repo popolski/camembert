@@ -1,0 +1,74 @@
+<UserControl x:Class="Camembert.App.Views.EvolutionPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Camembert.App.Views"
+             xmlns:controls="clr-namespace:Camembert.App.Controls">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible" /></UserControl.Resources>
+    <!-- DataContext : EvolutionViewModel -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,26,36,30" MaxWidth="1100">
+            <DockPanel Margin="0,0,0,18">
+                <ComboBox DockPanel.Dock="Right" Width="110" VerticalAlignment="Center" ItemsSource="{Binding Disks}" SelectedItem="{Binding Disk}" AutomationProperties.Name="Disque"
+                          Visibility="{Binding HasHistory, Converter={StaticResource Visible}}" />
+                <StackPanel>
+                    <TextBlock Text="Évolution" Style="{StaticResource H1}" />
+                    <TextBlock Text="Chaque analyse d'un disque entier ajoute une mesure." Style="{StaticResource Small}" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+            <StackPanel Visibility="{Binding HasHistory, Converter={StaticResource Visible}}">
+                <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Espace occupé" Style="{StaticResource Strong}" />
+                        <controls:UsageChart Height="230" Records="{Binding Records}" Capacity="{Binding Capacity}" Margin="0,6,0,6" AutomationProperties.Name="Espace occupé au fil des analyses" />
+                        <TextBlock Text="{Binding Forecast}" Style="{StaticResource Small}" AutomationProperties.AutomationId="Forecast" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding CanCompare, Converter={StaticResource Visible}}">
+                                <TextBlock Text="depuis le" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ComboBox Width="250" ItemsSource="{Binding References}" SelectedIndex="{Binding ReferenceIndex}" AutomationProperties.Name="Comparer avec" />
+                            </StackPanel>
+                            <TextBlock Text="Ce qui a changé" Style="{StaticResource Strong}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding ChangesText}" Style="{StaticResource Small}" Margin="0,8,0,6" AutomationProperties.AutomationId="ChangesText" />
+                        <ItemsControl ItemsSource="{Binding Changes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="0,8">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DeltaText}" Style="{StaticResource Strong}" Width="110" TextAlignment="Right" />
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Style="{StaticResource Small}" Margin="16,0,0,0" />
+                                            <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="Analyses" Style="{StaticResource Strong}" Margin="0,0,0,6" />
+                        <ListView ItemsSource="{Binding Analyses}" MaxHeight="260" SelectionMode="Single">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Date" Width="170" DisplayMemberBinding="{Binding DateText}" />
+                                    <GridViewColumn Header="Occupé" Width="120" DisplayMemberBinding="{Binding UsedText}" />
+                                    <GridViewColumn Header="Libre" Width="120" DisplayMemberBinding="{Binding FreeText}" />
+                                    <GridViewColumn Header="Fichiers" Width="120" DisplayMemberBinding="{Binding FilesText}" />
+                                    <GridViewColumn Header="" Width="160" DisplayMemberBinding="{Binding Note}" />
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <Border Padding="28">
+                <Border.Style><Style TargetType="Border" BasedOn="{StaticResource CardBox}"><Style.Triggers><DataTrigger Binding="{Binding HasHistory}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
+                <TextBlock Text="Pas encore de mesure. Analysez un disque depuis l'accueil : il apparaîtra ici." Style="{StaticResource Small}" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

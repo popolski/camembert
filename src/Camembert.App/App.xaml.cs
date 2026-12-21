@@ -1,7 +1,9 @@
 using System.Windows;
 using Camembert.App.ViewModels;
 using Camembert.App.Views;
+using Camembert.Scanner;
 using Camembert.Scanner.Ntfs;
+using Camembert.Scanner.Standard;
 using Camembert.Windows.Elevation;
 using Serilog;
 using Camembert.Core.Services;
@@ -22,7 +24,7 @@ public partial class App : Application
             try
             {
                 Log.Information("Analyse rapide de {Root}", root);
-                code = ElevatedScan.RunHost(new NtfsScanEngine(), root, pipeName);
+                code = ElevatedScan.RunHost(new FallbackScanEngine(new NtfsScanEngine(), new CompleteScanEngine()), root, pipeName);
                 Log.Information("Fin de l'analyse rapide, code {Code}", code);
             }
             catch (Exception ex)

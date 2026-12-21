@@ -9,6 +9,7 @@ public enum SortKey { Name, Size, Modified }
 
 /// <summary>Critères de recherche. Les critères vides ne filtrent rien.</summary>
 /// <param name="Name">Partie du nom, sans distinction de casse.</param>
+/// <param name="ModifiedBefore">Non modifié depuis cette date (FILETIME UTC) ; un élément sans date connue est alors écarté.</param>
 /// <param name="Extensions">Extensions séparées par des espaces ou des virgules, avec ou sans point (« jpg, .png »).</param>
 public sealed record SearchQuery(
     string Name = "",
@@ -16,10 +17,11 @@ public sealed record SearchQuery(
     FileCategory? Category = null,
     long MinSize = 0,
     long MaxSize = long.MaxValue,
-    EntryKind Kind = EntryKind.All)
+    EntryKind Kind = EntryKind.All,
+    long ModifiedBefore = long.MaxValue)
 {
     public bool IsEmpty => Name.Trim().Length == 0 && Extensions.Trim().Length == 0 && Category is null &&
-                           MinSize <= 0 && MaxSize == long.MaxValue && Kind == EntryKind.All;
+                           MinSize <= 0 && MaxSize == long.MaxValue && Kind == EntryKind.All && ModifiedBefore == long.MaxValue;
 }
 
 /// <summary>Recherche dans un arbre déjà analysé, sans accès disque.</summary>
@@ -76,6 +78,7 @@ public sealed class TreeSearch(FileTree tree)
             if (isDirectory ? filesOnly : query.Kind == EntryKind.Directories) return false;
             long size = tree.Size(id);
             if (size < query.MinSize || size > query.MaxSize) return false;
+            if (query.ModifiedBefore != long.MaxValue && tree.ModifiedTicks(id) is var modified && (modified == 0 || modified >= query.ModifiedBefore)) return false;
             var name = lowered.AsSpan(tree.NameStart(id), tree.NameLength(id));
             return (suffixes.Length == 0 || EndsWithAny(name, suffixes)) &&
                    (categorySuffixes is null || EndsWithAny(name, categorySuffixes));

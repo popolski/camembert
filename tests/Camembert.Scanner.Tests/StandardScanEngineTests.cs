@@ -109,6 +109,15 @@ public sealed class StandardScanEngineTests : IDisposable
     }
 
     [AdminFact]
+    public void Complete_scan_reads_folders_whose_permissions_exclude_the_user()
+    {
+        var progress = new ScanProgress();
+        var tree = new CompleteScanEngine().Scan(_root, progress, CancellationToken.None);
+        Assert.Equal(2000, tree.Size(FileTree.Root)); // 1700 + le fichier de 300 octets du dossier « interdit »
+        Assert.Equal(0, progress.Errors);
+    }
+
+    [AdminFact]
     public void Mft_scan_of_the_same_folder_skips_links_and_counts_a_hard_link_once()
     {
         using (var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /H \"{Path.Combine(_root, "b_lien.bin")}\" \"{Path.Combine(_root, "b.bin")}\"")

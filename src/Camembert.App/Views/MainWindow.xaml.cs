@@ -1,29 +1,33 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Camembert.App.Themes;
 
 namespace Camembert.App.Views;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
-
-    /// <summary>Double-clic ou Entrée sur un type : lister tous ses fichiers dans l'onglet Recherche.</summary>
-    void OnTypeDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    public MainWindow()
     {
-        if (System.Windows.Controls.ItemsControl.ContainerFromElement(TypeList, (DependencyObject)e.OriginalSource) is System.Windows.Controls.ListViewItem) SearchSelectedType();
+        InitializeComponent();
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width * 0.95);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height * 0.95);
+        Loaded += (_, _) => ColorTitleBar();
+        ThemeService.Changed += () => Dispatcher.BeginInvoke(ColorTitleBar);
     }
 
-    void OnTypeKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    /// <summary>Barre de titre de la couleur du fond (Windows 11 ; sans effet ailleurs).</summary>
+    void ColorTitleBar()
     {
-        if (e.Key != System.Windows.Input.Key.Enter) return;
-        SearchSelectedType();
-        e.Handled = true;
+        const int captionColor = 35, backdropType = 38;
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero || TryFindResource("Canvas") is not SolidColorBrush { Color: var c }) return;
+        int none = 1, color = c.R | c.G << 8 | c.B << 16;
+        DwmSetWindowAttribute(handle, backdropType, ref none, sizeof(int));
+        DwmSetWindowAttribute(handle, captionColor, ref color, sizeof(int));
     }
 
-    void SearchSelectedType()
-    {
-        if (DataContext is ViewModels.MainViewModel { SelectedType: { } row } main && main.SearchTypeCommand.CanExecute(row))
-            main.SearchTypeCommand.Execute(row);
-    }
-
-    void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow { Owner = this, DataContext = DataContext }.ShowDialog();
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 }

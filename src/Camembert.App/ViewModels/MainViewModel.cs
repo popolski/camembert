@@ -7,6 +7,7 @@ using Camembert.App.Controls;
 using Camembert.Core.Interfaces;
 using Camembert.Core.Models;
 using Camembert.Core.Services;
+using Camembert.Scanner;
 using Camembert.Scanner.Ntfs;
 using Camembert.Scanner.Standard;
 using Camembert.Windows.Elevation;
@@ -17,20 +18,7 @@ using Serilog;
 
 namespace Camembert.App.ViewModels;
 
-public sealed record VolumeRow(VolumeInfo Volume)
-{
-    public string Root => Volume.Root;
-    public string Title => (Volume.Label.Length > 0 ? Volume.Label : "Disque local") + " (" + Volume.Root.TrimEnd('\\') + ")";
-    public double UsedPercent => Volume.Capacity > 0 ? 100.0 * Volume.Used / Volume.Capacity : 0;
-    public string Detail =>
-        $"{SizeFormat.Format(Volume.Used)} utilisés sur {SizeFormat.Format(Volume.Capacity)} — {SizeFormat.Format(Volume.Free)} libres — {Volume.FileSystem}";
-
-    /// <summary>L'analyse rapide (lecture de la MFT) n'existe que pour NTFS.</summary>
-    public bool FastAvailable => Volume.FileSystem == "NTFS";
-    public string ScanNote => !FastAvailable ? "Analyse standard"
-        : Environment.IsPrivilegedProcess ? "Analyse rapide NTFS"
-        : "Analyse rapide NTFS — demande les droits d'administrateur";
-}
+public enum Page { Home, Explore, BigFiles, Duplicates, Cleanup, Evolution, Settings }
 
 /// <summary>Ligne de l'onglet « Types ».</summary>
 public sealed record TypeRow(int Rank, string Extension, string Category, long Size, string SizeText, string PercentText, string CountText, System.Windows.Media.Brush Color)
@@ -46,7 +34,7 @@ public sealed record Crumb(int Id, string Name)
 
 public sealed class MainViewModel : ViewModelBase
 {
-    enum Screen { Home, Scanning, Result }
+    enum ExploreState { Idle, Scanning, Result }
 
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly DispatcherTimer _searchDelay = new() { Interval = TimeSpan.FromMilliseconds(200) };
@@ -62,6 +50,7 @@ public sealed class MainViewModel : ViewModelBase
     readonly DeletionRules _rules = DeletionRules.FromEnvironment();
     // Mode portable : réglages à côté de l'exécutable.
     readonly SettingsStore _settingsStore = new(AppContext.BaseDirectory);
+    readonly ScanHistory _history = new(AppContext.BaseDirectory);
     AppSettings _settings;
 
     public MainViewModel()
@@ -70,12 +59,18 @@ public sealed class MainViewModel : ViewModelBase
         ThemeService.Apply(_settings.Theme);
         _settingsLocation = "Réglages enregistrés dans " + _settingsStore.FilePath;
         Cleanup = new CleanupViewModel(path => _ = ScanAsync(path, fast: false), _rules);
+        Home = new HomeViewModel(_history, Cleanup, root => _ = ScanAsync(root, fast: true), () => Page = Page.Cleanup);
+        BigFiles = new BigFilesViewModel(SetFocus);
+        Duplicates = new DuplicatesViewModel(_rules, ids => DeleteAsync(ids, fromList: false));
+        EvolutionPage = new EvolutionViewModel(_history);
+        AnalyzeHereCommand = new RelayCommand(root => _ = ScanAsync((string)root!, fast: true, stay: true));
+        ThemeService.Changed += Home.OnThemeChanged;
+        GoCommand = new RelayCommand(page => Page = Enum.Parse<Page>((string)page!));
+        CompleteScanCommand = new RelayCommand(_ => _ = ScanAsync(_rootPath, fast: true));
         ScanCommand = new RelayCommand(path => _ = ScanAsync((string)path!, fast: true));
         StandardScanCommand = new RelayCommand(path => _ = ScanAsync((string)path!, fast: false));
         ChooseFolderCommand = new RelayCommand(_ => ChooseFolder());
         CancelCommand = new RelayCommand(_ => _cancellation?.Cancel());
-        // Pendant un résultat partiel, revenir aux volumes arrête l'analyse (qui ramène à l'accueil).
-        HomeCommand = new RelayCommand(_ => { if (_cancellation is not null) _cancellation.Cancel(); else ShowHome(""); });
         RefreshCommand = new RelayCommand(_ => _ = ScanAsync(_rootPath, _fastRequested), () => _cancellation is null);
         EnterCommand = new RelayCommand(target => { if (Single(target) is int id && Tree!.IsDirectory(id)) Navigate(id); });
         EnterSelectedCommand = new RelayCommand(_ => Navigate(_selectedNode),
@@ -91,7 +86,7 @@ public sealed class MainViewModel : ViewModelBase
         RemoveFromBasketCommand = new RelayCommand(RemoveFromBasket, () => !IsDeleting);
         ClearBasketCommand = new RelayCommand(_ => { _basket?.Clear(); RefreshBasket(""); }, () => HasBasketItems && !IsDeleting);
         DeleteBasketCommand = new RelayCommand(_ => _ = DeleteAsync(_basket!.Items.ToArray(), fromList: true), () => HasBasketItems && !IsDeleting);
-        DeleteCommand = new RelayCommand(target => _ = DeleteAsync(Targets(target), fromList: false), () => HasFocus && !IsDeleting && !IsPartial);
+        DeleteCommand = new RelayCommand(target => _ = DeleteAsync(Targets(target), fromList: false), () => Page is Page.Explore or Page.BigFiles && HasFocus && !IsDeleting && !IsPartial);
         RevealFocusCommand = new RelayCommand(_ => Reveal(_focusNode), () => HasFocus);
         SearchTypeCommand = new RelayCommand(row => SearchType((TypeRow)row!), () => SelectedType is { Extension.Length: > 0 } && !IsPartial);
 
@@ -100,14 +95,19 @@ public sealed class MainViewModel : ViewModelBase
         BasketList.UserSelected = row => { if (row is not null && Tree is not null) { SetFocus(row.Id); ShowInfo(row.Id); } };
         _timer.Tick += (_, _) => UpdateProgress();
         _searchDelay.Tick += (_, _) => { _searchDelay.Stop(); RunSearch(); };
-        ShowHome("");
+        Entered(Page.Home);
     }
 
     public ICommand ScanCommand { get; }
     public ICommand StandardScanCommand { get; }
     public ICommand ChooseFolderCommand { get; }
     public ICommand CancelCommand { get; }
-    public ICommand HomeCommand { get; }
+    /// <summary>Changer de page. Paramètre : nom de <see cref="ViewModels.Page"/>.</summary>
+    public ICommand GoCommand { get; }
+    /// <summary>Relancer l'analyse du disque avec les droits d'administrateur.</summary>
+    public ICommand CompleteScanCommand { get; }
+    /// <summary>Analyser un disque sans quitter la page qui a besoin du résultat. Paramètre : racine.</summary>
+    public ICommand AnalyzeHereCommand { get; }
     public ICommand RefreshCommand { get; }
     /// <summary>Entrer dans un dossier. Paramètre : identifiant, ou rien pour l'élément sélectionné.</summary>
     public ICommand EnterCommand { get; }
@@ -133,34 +133,67 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Lister dans l'onglet Recherche tous les fichiers du type choisi.</summary>
     public ICommand SearchTypeCommand { get; }
 
-    // ---------------------------------------------------------------- écrans
+    // ---------------------------------------------------------------- pages
 
-    Screen _screen;
-    public bool IsHome => _screen == Screen.Home;
-    public bool IsScanning => _screen == Screen.Scanning;
-    public bool IsResult => _screen == Screen.Result;
+    Page _page;
+    /// <summary>Page affichée. Changer de page n'interrompt pas une analyse en cours.</summary>
+    public Page Page { get => _page; set { if (Set(ref _page, value)) Entered(value); } }
 
-    void Show(Screen screen)
+    void Entered(Page page)
     {
-        _screen = screen;
-        Raise(nameof(IsHome));
+        CommandManager.InvalidateRequerySuggested();
+        Raise(nameof(ShowsBasket));
+        // Les actions portent sur l'élément choisi dans la page visible, jamais sur celui d'une autre page.
+        BigFiles?.List.Select(null);
+        SetFocus(page == Page.Explore ? _selectedNode : SunburstControl.NoNode);
+        if (page == Page.Home) Home.Refresh();
+        if (page == Page.Evolution) EvolutionPage.Refresh();
+        // Mesure du nettoyage : pas pendant une analyse, qu'elle ralentirait.
+        if (page is Page.Home or Page.Cleanup && _cancellation is null) Cleanup.Refresh();
+    }
+
+    ExploreState _state;
+    public bool IsIdle => _state == ExploreState.Idle;
+    public bool IsScanning => _state == ExploreState.Scanning;
+    public bool IsResult => _state == ExploreState.Result;
+
+    void Show(ExploreState state)
+    {
+        _state = state;
+        Raise(nameof(IsIdle));
         Raise(nameof(IsScanning));
         Raise(nameof(IsResult));
+        RaiseTreeState();
     }
 
-    async void ShowHome(string message)
+    /// <summary>L'analyse affichée est terminée : les pages qui travaillent dessus peuvent s'ouvrir.</summary>
+    public bool HasFinalTree => IsResult && !IsPartial;
+    public bool NeedsAnalysis => !HasFinalTree;
+    public bool IsAnalyzing => IsScanning || IsPartial;
+    public bool ShowsBasket => HasFinalTree && Page is Page.Explore or Page.BigFiles or Page.Duplicates;
+
+    void RaiseTreeState()
+    {
+        Raise(nameof(HasFinalTree));
+        Raise(nameof(NeedsAnalysis));
+        Raise(nameof(IsAnalyzing));
+        Raise(nameof(ShowsBasket));
+    }
+
+    /// <summary>Analyse annulée ou en échec : retour à l'accueil avec un mot d'explication.</summary>
+    void ShowHome(string message)
     {
         HomeMessage = message;
-        Show(Screen.Home);
-        Cleanup.Refresh();
-        // Hors du thread d'interface : un disque dur en veille met plusieurs secondes à répondre.
-        Volumes = await Task.Run(() => VolumeService.GetLocalVolumes().Select(v => new VolumeRow(v)).ToList());
+        Show(ExploreState.Idle);
+        Page = Page.Home;
     }
 
-    List<VolumeRow> _volumes = [];
-    public List<VolumeRow> Volumes { get => _volumes; private set => Set(ref _volumes, value); }
+    public HomeViewModel Home { get; }
+    public BigFilesViewModel BigFiles { get; }
+    public DuplicatesViewModel Duplicates { get; }
+    public EvolutionViewModel EvolutionPage { get; }
 
-    /// <summary>Nettoyage recommandé, affiché sur l'accueil.</summary>
+    /// <summary>Nettoyage recommandé.</summary>
     public CleanupViewModel Cleanup { get; }
 
     string _homeMessage = "";
@@ -193,13 +226,14 @@ public sealed class MainViewModel : ViewModelBase
         if (fast && _wholeVolume && NtfsScanEngine.Supports(_rootPath))
         {
             var ntfs = new NtfsScanEngine();
-            engines.Add(Environment.IsPrivilegedProcess ? ntfs : new ElevatedScan.Client(Environment.ProcessPath!, ntfs.Name));
+            engines.Add(Environment.IsPrivilegedProcess ? new FallbackScanEngine(ntfs, new CompleteScanEngine()) : new ElevatedScan.Client(Environment.ProcessPath!, ntfs.Name));
         }
         engines.Add(new StandardScanEngine());
         return engines;
     }
 
-    async Task ScanAsync(string path, bool fast)
+    /// <param name="stay">Garder la page courante au lieu d'ouvrir Explorer.</param>
+    async Task ScanAsync(string path, bool fast, bool stay = false)
     {
         if (_cancellation is not null) return; // une analyse tourne déjà (écran de progression ou résultat partiel)
         IsPartial = false;
@@ -212,6 +246,8 @@ public sealed class MainViewModel : ViewModelBase
         TypeStats = null;
         TypeRows = [];
         SelectedType = null;
+        BigFiles.SetTree(null, null);
+        Duplicates.SetTree(null);
         _searchCancellation?.Cancel();
         ContentList.Load(null, [], null);
         SearchList.Load(null, [], null);
@@ -225,7 +261,10 @@ public sealed class MainViewModel : ViewModelBase
         ScanTitle = $"Analyse de {_rootPath} en cours…";
         ScanCounters = ScanPath = "";
         ScanIndeterminate = true;
-        Show(Screen.Scanning);
+        HomeMessage = "";
+        SetAccessNotice(null, false);
+        Show(ExploreState.Scanning);
+        if (!stay) Page = Page.Explore;
         _volume = await Task.Run(() => VolumeService.Find(_rootPath));
         _wholeVolume = _volume is not null && string.Equals(_volume.Root, _rootPath, StringComparison.OrdinalIgnoreCase);
         _timer.Start();
@@ -259,15 +298,22 @@ public sealed class MainViewModel : ViewModelBase
                     continue;
                 }
                 _clock.Stop();
+                string engineName = progress.Engine ?? engine.Name;
+                if (progress.FallbackReason is { } reason) Log.Warning("Lecture directe de {Root} impossible : {Reason}", _rootPath, reason);
                 Log.Information("{Engine} de {Root} : {Files} fichiers, {Directories} dossiers, {Bytes} octets, {Errors} dossiers inaccessibles, {Seconds:0.0} s",
-                    engine.Name, _rootPath, progress.Files, progress.Directories, tree.Size(FileTree.Root), progress.Errors, _clock.Elapsed.TotalSeconds);
+                    engineName, _rootPath, progress.Files, progress.Directories, tree.Size(FileTree.Root), progress.Errors, _clock.Elapsed.TotalSeconds);
                 // La construction a laissé des centaines de Mo de tableaux intermédiaires : les rendre tout de suite.
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
                 _search = new TreeSearch(tree);
                 _basket = new Basket(tree);
                 ShowTree(tree, partial: false);
                 RefreshBasket("");
-                StatusText = BuildStatus(tree, progress, engine.Name) + fallbackNote;
+                BigFiles.SetTree(tree, _search);
+                Duplicates.SetTree(tree);
+                StatusText = BuildStatus(tree, progress, engineName) + fallbackNote;
+                ReportAccess(tree, progress, engine is StandardScanEngine);
+                Remember(tree, progress);
+                if (Page == Page.Home) Home.Refresh();
                 ComputeTypes();
                 ScheduleSearch();
                 return;
@@ -293,12 +339,43 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    string _accessNotice = "";
+    /// <summary>Ce que l'analyse n'a pas pu lire, dit en clair au-dessus du résultat.</summary>
+    public string AccessNotice { get => _accessNotice; private set { if (Set(ref _accessNotice, value)) Raise(nameof(HasAccessNotice)); } }
+    public bool HasAccessNotice => _accessNotice.Length > 0;
+    bool _canCompleteScan;
+    public bool CanCompleteScan { get => _canCompleteScan; private set => Set(ref _canCompleteScan, value); }
+
+    void SetAccessNotice(string? text, bool canComplete)
+    {
+        AccessNotice = text ?? "";
+        CanCompleteScan = canComplete;
+    }
+
+    void ReportAccess(FileTree tree, ScanProgress progress, bool withoutRights)
+    {
+        if (progress.Errors == 0) return;
+        long missing = _wholeVolume ? _volume!.Used - tree.Size(FileTree.Root) : 0;
+        if (_wholeVolume && missing <= ScanRecord.NegligibleGap) return; // la barre d'état donne déjà le nombre
+        string text = progress.Errors > 1 ? $"{SizeFormat.Count(progress.Errors)} dossiers ont refusé l'accès" : "1 dossier a refusé l'accès";
+        text += _wholeVolume ? $" : il manque environ {SizeFormat.Format(missing)} dans ce résultat." : " : leur contenu n'est pas compté.";
+        SetAccessNotice(text, withoutRights && _wholeVolume && NtfsScanEngine.Supports(_rootPath));
+    }
+
+    /// <summary>Garde un résumé des analyses de disque entier, pour montrer plus tard ce qui a grossi.</summary>
+    void Remember(FileTree tree, ScanProgress progress)
+    {
+        if (!_wholeVolume) return;
+        if (_history.Add(ScanRecord.From(tree, DateTime.Now, _volume!.Root, _volume.Used, _volume.Free, progress.Files, progress.Errors)) is { } error)
+            Log.Warning("Historique non enregistré : {Error}", error);
+    }
+
     bool _isPartial;
     /// <summary>Le résultat affiché est une copie prise pendant l'analyse, qui continue.</summary>
     public bool IsPartial
     {
         get => _isPartial;
-        private set { if (Set(ref _isPartial, value)) CommandManager.InvalidateRequerySuggested(); }
+        private set { if (Set(ref _isPartial, value)) { RaiseTreeState(); CommandManager.InvalidateRequerySuggested(); } }
     }
 
     /// <summary>
@@ -338,7 +415,7 @@ public sealed class MainViewModel : ViewModelBase
             SearchSummary = "La recherche sera disponible à la fin de l'analyse.";
             TypesHeader = "La répartition par type sera calculée à la fin de l'analyse.";
         }
-        Show(Screen.Result);
+        Show(ExploreState.Result);
     }
 
     void UpdateProgress()
@@ -405,7 +482,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>Dossier affiché au centre du diagramme et dans la liste.</summary>
     public int Current { get => _current; private set => Set(ref _current, value); }
     int _current;
-    public bool CanGoUp => IsResult && Tree is not null && Current != FileTree.Root;
+    public bool CanGoUp => Page == Page.Explore && IsResult && Tree is not null && Current != FileTree.Root;
 
     int _selectedNode = SunburstControl.NoNode, _hoveredNode = SunburstControl.NoNode;
     Func<int, EntryRow>? _createContentRow;
@@ -477,6 +554,7 @@ public sealed class MainViewModel : ViewModelBase
     void Locate(int node)
     {
         if (Tree is null || node <= FileTree.Root) return;
+        Page = Page.Explore;
         Navigate(Tree.Parent(node));
         SelectedTab = 0;
         SelectedNode = node;
@@ -688,6 +766,7 @@ public sealed class MainViewModel : ViewModelBase
     void ShowPreview(object? parameter)
     {
         if (Single(parameter) is not int id) return;
+        Page = Page.Explore; // l'aperçu s'y affiche
         SetFocus(id);
         Preview.Show(Tree!.GetPath(id));
         SelectedTab = 2;
@@ -839,6 +918,8 @@ public sealed class MainViewModel : ViewModelBase
         Navigate(current);
         ScheduleSearch();
         ComputeTypes();
+        BigFiles.Refresh();
+        Duplicates.Prune();
         foreach (var result in results)
         {
             if (result.Deleted) Log.Information("Envoyé à la Corbeille : {Path}", result.Request.Path);

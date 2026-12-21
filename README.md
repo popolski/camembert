@@ -2,7 +2,7 @@
 
 Analyseur d'espace disque pour Windows 10 et 11 (x64) : C# / .NET 10 / WPF / SkiaSharp, sans serveur.
 Gratuit, portable, hors ligne : ni installation, ni compte, ni télémétrie.
-État : **lots 1 à 4** du cahier des charges.
+État : **version 2.0** — conception dans `docs/2026-12-21-camembert-2-conception.md`.
 
 ## Lancer
 
@@ -30,13 +30,29 @@ envoie de petits fichiers temporaires dans la Corbeille puis les en retire.
 Tous à côté de `Camembert.exe`, rien dans le registre :
 
 - `Camembert.settings.json` : réglages (thème, animations), créé au premier changement. Si le dossier n'est pas
-  inscriptible, la fenêtre Paramètres le dit et le réglage ne vaut que pour la session.
+  inscriptible, la page Réglages le dit et le réglage ne vaut que pour la session.
+- `Camembert.historique.jsonl` : une ligne par analyse d'un disque entier (date, espace occupé, taille des éléments à la
+  racine et des dossiers d'au moins 1 Go, avec leur nom). Alimente l'accueil et la page Évolution ; supprimable sans risque.
 - `journaux\camembert-AAAAMMJJ.log` : journal local (analyses, moteur utilisé, éléments envoyés à la Corbeille,
   erreurs), dix jours conservés, jamais envoyé. Si le dossier n'est pas inscriptible : `%LOCALAPPDATA%\Camembert\journaux`.
 
-## Paramètres
+## Pages
 
-Bouton « Paramètres » (accueil et barre supérieure) :
+Menu à gauche. Changer de page n'arrête pas une analyse en cours.
+
+- **Accueil** : un anneau par disque, date de sa dernière analyse, et liste « À traiter ».
+- **Explorer** : le diagramme et la liste d'une analyse (voir « Utilisation »).
+- **Nettoyage** : ce qui peut être nettoyé (voir « Nettoyage recommandé »).
+- **Gros fichiers** : les plus gros fichiers de toute l'analyse, filtrés par taille, type et ancienneté.
+- **Doublons** : fichiers au contenu strictement identique (même taille, puis même début et même fin, puis SHA-256 du
+  contenu entier). La dernière copie d'un groupe ne peut pas être cochée ; avant toute suppression, la copie gardée est
+  revérifiée sur le disque. Ne sont pas examinés : les emplacements protégés (dont Windows et les programmes), les fichiers
+  restés dans le cloud. Deux noms d'un même fichier (lien physique) ne sont pas des doublons.
+- **Évolution** : espace occupé au fil des analyses, dossiers qui ont le plus changé, date estimée de saturation (à partir
+  de trois analyses étalées sur sept jours).
+- **Réglages** : thème et animations.
+
+## Réglages
 
 - **Thème** : selon Windows (par défaut, suit les changements de Windows en direct), clair ou sombre.
 - **Animations du diagramme** : désactivables. Elles restent aussi coupées si l'option « Effets d'animation » de
@@ -53,14 +69,18 @@ Bouton « Paramètres » (accueil et barre supérieure) :
 | Liens physiques | Listés sous chaque nom, taille comptée une seule fois | Comptés une fois par nom |
 | Fichiers système NTFS (`$MFT`…) | Visibles à la racine | Invisibles |
 
-Sur l'accueil, un clic sur un volume NTFS lance l'analyse rapide ; le lien « Analyse standard, sans droits
-d'administrateur » sous chaque volume lance l'autre. « Choisir un dossier… » utilise toujours l'analyse standard.
+Sur l'accueil, « Analyser » lance l'analyse rapide d'un disque NTFS ; « sans droits administrateur » lance l'autre.
+« Choisir un dossier… » utilise toujours l'analyse standard.
 Le moteur réellement utilisé est écrit dans la barre d'état.
 
 **Élévation.** L'interface ne tourne jamais en administrateur. Pour l'analyse rapide, elle relance son propre
 exécutable avec élévation (`--analyse-elevee`, invite UAC) ; ce second processus lit la MFT en lecture seule et
 renvoie l'arbre par un canal nommé. Il n'accepte aucune commande : fermer le canal l'arrête. Si l'élévation est
 refusée ou si la lecture échoue, l'analyse standard prend le relais et la barre d'état le dit.
+
+**Analyse complète.** Si Windows refuse la lecture directe d'un disque, le processus élevé parcourt tous les dossiers avec
+le privilège de sauvegarde (`SeBackupPrivilege`), en lecture seule : aucun dossier n'est refusé. Quand une analyse sans
+droits laisse plus de 1 Go de côté, un bandeau le dit et propose cette analyse complète.
 
 ## Utilisation
 
@@ -69,7 +89,7 @@ refusée ou si la lecture échoue, l'analyse standard prend le relais et la barr
   déjà naviguer, choisir un élément, l'ouvrir dans l'Explorateur ou en voir l'aperçu ; dossier ouvert et élément choisi
   sont conservés à chaque rafraîchissement et à la fin. Suppression, liste à supprimer, recherche et types ne
   s'activent qu'une fois l'analyse terminée, car les tailles sont encore incomplètes. La barre d'état montre
-  l'avancement et un bouton « Annuler l'analyse » ; « Volumes » arrête aussi l'analyse.
+  l'avancement et un bouton « Annuler l'analyse » .
 - **Deux vues**, au choix au-dessus du dessin (mémorisé) :
   - **Cercles** : le disque central est le dossier courant, chaque anneau un niveau (6 au plus).
     Clic au centre : remonter. Le changement de dossier est animé (250 ms), sauf si les animations sont coupées.
@@ -126,7 +146,7 @@ Garde-fous :
 
 ## Nettoyage recommandé
 
-Sur l'accueil, sous les volumes, mesuré en arrière-plan à chaque retour à l'accueil (repris de la version Python) :
+Page « Nettoyage », mesurée en arrière-plan à chaque ouverture (repris de la version Python) :
 
 | Recommandation | Action |
 |---|---|
@@ -148,8 +168,8 @@ il renvoie vers les outils de Windows, qui le font avec les droits nécessaires.
 
 | Projet | Rôle |
 |---|---|
-| `Camembert.Core` | Vue rectangles (`TreemapLayout`), types de fichiers (`FileTypeStats`), nettoyage recommandé (`Cleanup`), réglages (`SettingsStore`), messages d'erreur en français (`ErrorText`), arbre compact (`FileTree`), agrégation, modèle du sunburst, recherche (`TreeSearch`), panier (`Basket`), emplacements protégés (`DeletionRules`), contrat `IScanEngine` |
-| `Camembert.Scanner` | `Standard/StandardScanEngine` et `Ntfs/NtfsScanEngine` (+ `MftIndex`, décodage des enregistrements) |
+| `Camembert.Core` | Vue rectangles (`TreemapLayout`), types de fichiers (`FileTypeStats`), nettoyage recommandé (`Cleanup`), réglages (`SettingsStore`), messages d'erreur en français (`ErrorText`), arbre compact (`FileTree`), agrégation, modèle du sunburst, recherche (`TreeSearch`), panier (`Basket`), emplacements protégés (`DeletionRules`), historique (`ScanHistory`), comparaison et prévision (`Evolution`), contrat `IScanEngine` |
+| `Camembert.Scanner` | `Standard/StandardScanEngine` et `Ntfs/NtfsScanEngine` (+ `MftIndex`, décodage des enregistrements), `Standard/CompleteScanEngine` et `FallbackScanEngine` (analyse complète), `Duplicates/DuplicateFinder` |
 | `Camembert.Windows` | Volumes, Explorateur, Corbeille (`Shell/SafeDelete`, `Shell/RecycleBin`), aperçus (`Preview/PreviewLoader`), analyse dans un processus élevé (`Elevation/ElevatedScan`) |
 | `Camembert.App` | Fenêtre WPF, ViewModels, contrôle sunburst SkiaSharp, thèmes (`Themes/`), journal |
 
@@ -172,10 +192,12 @@ Les enfants d'un dossier s'ajoutent en un seul bloc (`AddChildren`), donc un par
   peut prendre plusieurs secondes.
 - L'écart affiché avec l'espace utilisé selon Windows vient de ces points (et, en analyse standard, des dossiers inaccessibles).
 - Les petits éléments (moins de 0,5° d'arc) sont regroupés en un segment gris dans le diagramme ; ils restent tous dans la liste.
-- Résultat partiel : analyse standard seulement. L'analyse rapide lit la MFT d'un trait dans un processus élevé et ne
+- Résultat partiel : analyses standard et complète seulement. L'analyse rapide lit la MFT d'un trait dans un processus élevé et ne
   livre l'arbre qu'à la fin (une dizaine de secondes pour un disque entier).
 - Résultat partiel : un dossier pas encore lu y apparaît vide (0 octet) jusqu'au rafraîchissement suivant ; la liste
   revient en haut à chaque rafraîchissement.
+- Doublons : fichiers illisibles avec votre compte ou modifiés depuis l'analyse écartés, et comptés ; un fichier lu à la fois.
+- Évolution : tout changement de moins de 512 Mo est passé sous silence ; une analyse vue en partie n'est pas comparée.
 - La recherche garde en mémoire une copie en minuscules des noms (environ 25 octets par entrée), créée à la première recherche.
 - Suppression : un dossier dont le contenu profond a changé sans que sa propre date change n'est pas détecté
   comme modifié (seule la date du dossier lui-même est comparée) ; il part alors à la Corbeille avec son contenu actuel.

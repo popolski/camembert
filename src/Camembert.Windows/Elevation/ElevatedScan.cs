@@ -11,13 +11,13 @@ namespace Camembert.Windows.Elevation;
 /// <summary>
 /// Analyse exécutée dans un second processus, élevé, pour que l'interface reste sans privilèges.
 /// Protocole minimal sur un canal nommé créé par l'interface : le processus élevé n'envoie que
-/// des trames « progression », puis soit l'arbre, soit un message d'erreur. Il ne reçoit aucune
+/// des trames « progression » et des arbres partiels, puis soit l'arbre, soit un message d'erreur. Il ne reçoit aucune
 /// commande : la fermeture du canal vaut annulation.
 /// </summary>
 public static class ElevatedScan
 {
     public const string Switch = "--analyse-elevee";
-    const byte ProgressFrame = (byte)'P', TreeFrame = (byte)'T', ErrorFrame = (byte)'E';
+    const byte ProgressFrame = (byte)'P', PartialFrame = (byte)'S', TreeFrame = (byte)'T', ErrorFrame = (byte)'E';
 
     /// <summary>Côté processus élevé : analyse <paramref name="rootPath"/> et envoie le résultat. Renvoie le code de sortie.</summary>
     public static int RunHost(IScanEngine engine, string rootPath, string pipeName)
@@ -31,10 +31,20 @@ public static class ElevatedScan
         var progress = new ScanProgress();
         var writer = new BinaryWriter(new BufferedStream(pipe, 1 << 20), Encoding.UTF8);
         var writeLock = new object();
+        var sincePartial = Stopwatch.StartNew();
         using var timer = new Timer(_ =>
         {
             if (!Monitor.TryEnter(writeLock)) return;
-            try { WriteProgress(); }
+            try
+            {
+                WriteProgress();
+                // Analyse longue (parcours des dossiers) : une copie de l'arbre de temps en temps, pour l'afficher déjà.
+                if (progress.Tree is { } building && sincePartial.Elapsed > TimeSpan.FromSeconds(4))
+                {
+                    WriteTree(PartialFrame, building.Snapshot());
+                    sincePartial.Restart();
+                }
+            }
             catch (Exception e) when (e is IOException or ObjectDisposedException) { cancellation.Cancel(); }
             finally { Monitor.Exit(writeLock); }
         }, null, 100, 100);
@@ -46,10 +56,7 @@ public static class ElevatedScan
             {
                 timer.Change(Timeout.Infinite, Timeout.Infinite);
                 WriteProgress();
-                writer.Write(TreeFrame);
-                writer.Flush();
-                tree.Write(writer.BaseStream);
-                writer.Flush();
+                WriteTree(TreeFrame, tree);
             }
             return 0;
         }
@@ -78,8 +85,50 @@ public static class ElevatedScan
             writer.Write(Interlocked.Read(ref progress.Files));
             writer.Write(Interlocked.Read(ref progress.Directories));
             writer.Write(Interlocked.Read(ref progress.Bytes));
+            writer.Write(Interlocked.Read(ref progress.Errors));
             writer.Write(progress.CurrentPath);
+            writer.Write(progress.Engine ?? "");
+            writer.Write(progress.FallbackReason ?? "");
             writer.Flush();
+        }
+
+        void WriteTree(byte frame, FileTree tree)
+        {
+            writer.Write(frame);
+            writer.Flush();
+            tree.Write(writer.BaseStream);
+            writer.Flush();
+        }
+    }
+
+    /// <summary>Lit les trames du processus élevé jusqu'à l'arbre final, en tenant <paramref name="progress"/> à jour.</summary>
+    internal static FileTree Receive(Stream stream, ScanProgress progress)
+    {
+        var reader = new BinaryReader(new BufferedStream(stream, 1 << 20), Encoding.UTF8);
+        while (true)
+        {
+            switch (reader.ReadByte())
+            {
+                case ProgressFrame:
+                    Interlocked.Exchange(ref progress.Files, reader.ReadInt64());
+                    Interlocked.Exchange(ref progress.Directories, reader.ReadInt64());
+                    Interlocked.Exchange(ref progress.Bytes, reader.ReadInt64());
+                    Interlocked.Exchange(ref progress.Errors, reader.ReadInt64());
+                    progress.CurrentPath = reader.ReadString();
+                    progress.Engine = reader.ReadString() is { Length: > 0 } engine ? engine : null;
+                    progress.FallbackReason = reader.ReadString() is { Length: > 0 } reason ? reason : null;
+                    break;
+                case PartialFrame:
+                    progress.Tree = FileTree.Read(reader.BaseStream);
+                    break;
+                case TreeFrame:
+                    progress.CurrentPath = "Réception des résultats…";
+                    return FileTree.Read(reader.BaseStream);
+                case ErrorFrame:
+                    throw new InvalidOperationException(reader.ReadString());
+                default:
+                    throw new InvalidDataException("Réponse inattendue du processus d'analyse.");
+            }
         }
     }
 
@@ -121,26 +170,7 @@ public static class ElevatedScan
                     while (!connection.Wait(200))
                         if (process.HasExited) throw new InvalidOperationException("Le processus d'analyse s'est arrêté avant de répondre.");
 
-                    var reader = new BinaryReader(new BufferedStream(pipe, 1 << 20), Encoding.UTF8);
-                    while (true)
-                    {
-                        switch (reader.ReadByte())
-                        {
-                            case ProgressFrame:
-                                Interlocked.Exchange(ref progress.Files, reader.ReadInt64());
-                                Interlocked.Exchange(ref progress.Directories, reader.ReadInt64());
-                                Interlocked.Exchange(ref progress.Bytes, reader.ReadInt64());
-                                progress.CurrentPath = reader.ReadString();
-                                break;
-                            case TreeFrame:
-                                progress.CurrentPath = "Réception des résultats…";
-                                return FileTree.Read(reader.BaseStream);
-                            case ErrorFrame:
-                                throw new InvalidOperationException(reader.ReadString());
-                            default:
-                                throw new InvalidDataException("Réponse inattendue du processus d'analyse.");
-                        }
-                    }
+                    return Receive(pipe, progress);
                 }
                 catch (Exception e) when (cancellation.IsCancellationRequested && e is not OperationCanceledException)
                 {

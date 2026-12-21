@@ -1,0 +1,40 @@
+<UserControl x:Class="Camembert.App.Views.CleanupPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <!-- DataContext : CleanupViewModel -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,26,36,30" MaxWidth="1100">
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Actualiser" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="Actualiser le nettoyage recommandé" />
+                <StackPanel>
+                    <TextBlock Text="Nettoyage" Style="{StaticResource H1}" />
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Small}" AutomationProperties.AutomationId="CleanupSummary" />
+                </StackPanel>
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" MinWidth="176" VerticalAlignment="Center" Margin="20,0,0,0"
+                                        Content="{Binding ActionLabel}" Command="{Binding Command}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding ActionName}" Visibility="{Binding HasAction, Converter={StaticResource Visible}}" />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="20,0,0,0" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Strong}" />
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource Small}" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding Status}" Style="{StaticResource Small}" Foreground="{DynamicResource WarningText}" Margin="0,6,0,0"
+                                               Visibility="{Binding HasStatus, Converter={StaticResource Visible}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

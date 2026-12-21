@@ -82,6 +82,13 @@ public class TreeSearchTests
     }
 
     [Fact]
+    public void Age_filter_keeps_only_items_not_modified_since_the_date()
+    {
+        long limit = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc).ToFileTimeUtc();
+        Assert.Equal(["archive.tar.gz", "film.mkv", "été.png"], Find(new SearchQuery(Kind: EntryKind.Files, ModifiedBefore: limit)));
+    }
+
+    [Fact]
     public void Empty_query_is_reported_as_empty()
     {
         Assert.True(new SearchQuery().IsEmpty);

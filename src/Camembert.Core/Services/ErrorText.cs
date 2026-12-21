@@ -24,6 +24,7 @@ public static class ErrorText
             {
                 0x80070020 or 0x80070021 => "utilisé par un autre programme",
                 0x80070070 => "disque plein",
+                0x80070032 => "opération refusée par Windows sur ce disque",
                 0x80070015 => "périphérique non prêt",
                 0x80070017 => "erreur de lecture du disque",
                 _ => $"erreur d'entrée-sortie (code 0x{e.HResult:X8})",

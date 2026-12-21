@@ -1,7 +1,21 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Couleurs propres à l'application, thème sombre. Mêmes clés que Light.xaml. -->
-    <SolidColorBrush x:Key="SecondaryText" Color="#A0A4AE" />
-    <SolidColorBrush x:Key="WarningText" Color="#F0B45A" />
-    <SolidColorBrush x:Key="PanelBorder" Color="#3A3D45" />
+    <!-- Thème sombre : bleu nuit et cyan, comme Entretien PC. Mêmes clés que Light.xaml. -->
+    <SolidColorBrush x:Key="SecondaryText" Color="#A3B6CC" />
+    <SolidColorBrush x:Key="WarningText" Color="#FFC67A" />
+    <SolidColorBrush x:Key="PanelBorder" Color="#22FFFFFF" />
+    <SolidColorBrush x:Key="Canvas" Color="#0C1322" />
+    <SolidColorBrush x:Key="Sidebar" Color="#080D19" />
+    <SolidColorBrush x:Key="Card" Color="#141F34" />
+    <SolidColorBrush x:Key="Hover" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Track" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="Ink" Color="#F2F6FC" />
+    <SolidColorBrush x:Key="Accent" Color="#58D0EC" />
+    <SolidColorBrush x:Key="AccentInk" Color="#062029" />
+    <SolidColorBrush x:Key="Warn" Color="#FFC67A" />
+    <SolidColorBrush x:Key="Bad" Color="#FF9A94" />
+    <LinearGradientBrush x:Key="AccentFill" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#7BE3F7" Offset="0" />
+        <GradientStop Color="#3FB2DA" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>

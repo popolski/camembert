@@ -28,4 +28,19 @@ public sealed class ScanProgress
     /// L'interface n'en lit que des copies (<see cref="FileTree.Snapshot"/>). Null si le moteur ne livre l'arbre qu'à la fin.
     /// </summary>
     public volatile FileTree? Tree;
+    /// <summary>Moteur réellement au travail, quand un moteur en appelle un autre ; null sinon.</summary>
+    public volatile string? Engine;
+    /// <summary>Pourquoi le premier moteur a été abandonné ; null s'il a suffi.</summary>
+    public volatile string? FallbackReason;
+
+    /// <summary>Remet les compteurs à zéro avant qu'un second moteur reprenne depuis le début.</summary>
+    public void Reset()
+    {
+        Interlocked.Exchange(ref Files, 0);
+        Interlocked.Exchange(ref Directories, 0);
+        Interlocked.Exchange(ref Bytes, 0);
+        Interlocked.Exchange(ref Errors, 0);
+        Tree = null;
+        CurrentPath = "";
+    }
 }

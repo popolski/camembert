@@ -22,7 +22,7 @@
         </ListView.ContextMenu>
         <ListView.View>
             <GridView>
-                <GridViewColumn Width="230">
+                <GridViewColumn x:Name="NameColumn" Width="230">
                     <GridViewColumn.Header>
                         <GridViewColumnHeader Content="{Binding NameHeader}" Command="{Binding SortCommand}" CommandParameter="Name"
                                               HorizontalContentAlignment="Left" ToolTip="Trier par nom" />

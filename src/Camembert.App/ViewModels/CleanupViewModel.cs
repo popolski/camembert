@@ -6,9 +6,12 @@ using Serilog;
 
 namespace Camembert.App.ViewModels;
 
+public enum CleanupKind { Information, Cleanable, RecycleBin }
+
 /// <summary>Une recommandation : mesure, explication, et l'action proposée s'il y en a une.</summary>
 public sealed class CleanupCard : ViewModelBase
 {
+    public CleanupKind Kind { get; init; }
     public required string Name { get; init; }
     public required string Description { get; init; }
     public required long Size { get; init; }
@@ -88,7 +91,7 @@ public sealed class CleanupViewModel : ViewModelBase
             cards.Add(category.ByWindows is null
                 ? new CleanupCard
                 {
-                    Name = category.Name, Description = category.Description, Size = size, ActionLabel = "Mettre à la Corbeille…",
+                    Kind = CleanupKind.Cleanable, Name = category.Name, Description = category.Description, Size = size, ActionLabel = "Mettre à la Corbeille…",
                     Command = new RelayCommand(card => _ = CleanAsync(category, (CleanupCard)card!), () => !_busy),
                 }
                 : new CleanupCard
@@ -102,7 +105,7 @@ public sealed class CleanupViewModel : ViewModelBase
         if (binCount > 0)
             cards.Add(new CleanupCard
             {
-                Name = "Corbeille", Size = binSize, ActionLabel = "Vider la Corbeille…",
+                Kind = CleanupKind.RecycleBin, Name = "Corbeille", Size = binSize, ActionLabel = "Vider la Corbeille…",
                 Description = $"{binCount} élément(s), sur tous les disques. C'est là que vont les éléments mis à la Corbeille par Camembert. La vider est définitif : c'est la seule action irréversible de l'application.",
                 Command = new RelayCommand(self => _ = EmptyBinAsync((CleanupCard)self!), () => !_busy),
             });
