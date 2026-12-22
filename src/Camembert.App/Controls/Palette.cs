@@ -11,10 +11,13 @@ public static class Palette
     /// <param name="hue">Teinte 0..1 de l'ancêtre de premier niveau ; négative = gris (regroupement).</param>
     public static SKColor Color(float hue, int depth, bool isDirectory, bool isGroup = false)
     {
-        float lightness = Math.Min(48 + depth * 6, 76);
+        float lightness = Math.Min(49 + depth * 5, 74);
         if (hue < 0 || isGroup) return SKColor.FromHsl(220, 9, 46);
         return SKColor.FromHsl(hue * 360, isDirectory ? 58 : 40, lightness);
     }
+
+    /// <summary>Petits éléments regroupés : la teinte de leur dossier, en sourdine, pour que le regard aille aux gros.</summary>
+    public static SKColor GroupColor(float hue) => hue < 0 ? SKColor.FromHsl(220, 9, 50).WithAlpha(70) : SKColor.FromHsl(hue * 360, 45, 55).WithAlpha(75);
 
     public static Brush Brush(float hue, bool isDirectory) => Frozen(Color(hue, 1, isDirectory));
 

@@ -229,7 +229,7 @@ public sealed class TreemapControl : SKElement
         {
             int node = _pressed;
             _pressed = NoNode;
-            NodeDrag.Start(this, [node]);
+            NodeDrag.Start(this, [node], Tree!);
             return;
         }
         SetCurrentValue(HoveredNodeProperty, HitTest(e.GetPosition(this)) is { Node: >= 0 } hit ? hit.Node : NoNode);

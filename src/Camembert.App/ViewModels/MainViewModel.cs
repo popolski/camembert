@@ -88,6 +88,7 @@ public sealed class MainViewModel : ViewModelBase
         DeleteBasketCommand = new RelayCommand(_ => _ = DeleteAsync(_basket!.Items.ToArray(), fromList: true), () => HasBasketItems && !IsDeleting);
         DeleteCommand = new RelayCommand(target => _ = DeleteAsync(Targets(target), fromList: false), () => Page is Page.Explore or Page.BigFiles && HasFocus && !IsDeleting && !IsPartial);
         RevealFocusCommand = new RelayCommand(_ => Reveal(_focusNode), () => HasFocus);
+        ShowGroupCommand = new RelayCommand(folder => ShowGroup((int)folder!));
         ShowTabCommand = new RelayCommand(tab => SelectedTab = int.Parse((string)tab!));
         SearchTypeCommand = new RelayCommand(row => SearchType((TypeRow)row!), () => SelectedType is { Extension.Length: > 0 } && !IsPartial);
 
@@ -133,6 +134,8 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand RevealFocusCommand { get; }
     /// <summary>Changer le contenu du panneau à droite du dessin. Paramètre : voir <see cref="SelectedTab"/>.</summary>
     public ICommand ShowTabCommand { get; }
+    /// <summary>Montrer dans la liste les petits éléments regroupés. Paramètre : leur dossier.</summary>
+    public ICommand ShowGroupCommand { get; }
     /// <summary>Lister dans l'onglet Recherche tous les fichiers du type choisi.</summary>
     public ICommand SearchTypeCommand { get; }
 
@@ -472,12 +475,15 @@ public sealed class MainViewModel : ViewModelBase
 
     string _statusText = "", _statusShort = "", _currentName = "", _listHeader = "", _infoTitle = "", _infoPath = "";
     /// <summary>Une ligne sous le dessin ; <see cref="StatusText"/> donne tout le détail au survol.</summary>
-    public string StatusShort { get => _statusShort; private set => Set(ref _statusShort, value); }
+    public string StatusShort { get => _statusShort; private set { if (Set(ref _statusShort, value)) Raise(nameof(Footer)); } }
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
     public string CurrentName { get => _currentName; private set => Set(ref _currentName, value); }
     public string ListHeader { get => _listHeader; private set => Set(ref _listHeader, value); }
     public string InfoTitle { get => _infoTitle; private set => Set(ref _infoTitle, value); }
-    public string InfoPath { get => _infoPath; private set => Set(ref _infoPath, value); }
+    public string InfoPath { get => _infoPath; private set { if (Set(ref _infoPath, value)) Raise(nameof(Footer)); } }
+    /// <summary>L'unique ligne sous le dessin : chemin de l'élément survolé ou choisi, sinon résumé de l'analyse et mode d'emploi.</summary>
+    public string Footer => _infoPath.Length > 0 ? _infoPath
+        : _statusShort + (IsPartial ? "" : IsTreemap ? " · Double-clic : entrer, molette arrière : remonter" : " · Clic : entrer, au centre : remonter");
 
     int _selectedTab;
     /// <summary>0 = contenu du dossier, 1 = recherche, 2 = aperçu, 3 = types.</summary>
@@ -538,10 +544,11 @@ public sealed class MainViewModel : ViewModelBase
         var crumbs = new List<Crumb>();
         for (int i = node; i >= FileTree.Root; i = tree.Parent(i)) crumbs.Insert(0, new Crumb(i, tree.Name(i)));
 
-        _selectedNode = _hoveredNode = SunburstControl.NoNode;
+        _selectedNode = _hoveredNode = _hoveredGroup = SunburstControl.NoNode;
         SetFocus(SunburstControl.NoNode);
         Raise(nameof(SelectedNode));
         Raise(nameof(HoveredNode));
+        Raise(nameof(HoveredGroup));
         Segments = segments;
         TopHues = hues;
         ContentList.Load(tree, children, _createContentRow);
@@ -566,12 +573,11 @@ public sealed class MainViewModel : ViewModelBase
     void ShowInfo(int node)
     {
         ShowCenter();
+        if (_hoveredGroup != SunburstControl.NoNode) return; // déjà décrit par ShowCenter
         if (Tree is null || node == SunburstControl.NoNode)
         {
             InfoTitle = "";
-            InfoPath = IsTreemap
-                ? "Double-clic : entrer dans un dossier. Molette vers l'arrière : remonter. Clic droit : actions."
-                : "Clic : entrer dans un dossier. Clic au centre : remonter. Clic droit : actions.";
+            InfoPath = "";
             return;
         }
         long size = Tree.Size(node);
@@ -583,14 +589,56 @@ public sealed class MainViewModel : ViewModelBase
     void ShowCenter()
     {
         if (Tree is not { } tree) return;
+        CurrentSize = SizeFormat.Format(tree.Size(Current));
+        if (_hoveredGroup != SunburstControl.NoNode && GroupIn(_hoveredGroup) is { } group)
+        {
+            long size = group.Sum(tree.Size);
+            CenterName = SunburstLayout.GroupName(tree, _hoveredGroup, group.Length);
+            CenterSize = SizeFormat.Format(size);
+            CenterNote = "voir la liste";
+            InfoPath = $"{Plural(group.Length, "petit élément", "petits éléments")} de {tree.GetPath(_hoveredGroup)}, {EntryRow.Percent(size, tree.Size(Current))} de {CurrentName}";
+            HighlightedRow = RowOf(_hoveredGroup);
+            return;
+        }
         bool over = _hoveredNode != SunburstControl.NoNode;
-        CenterName = over ? tree.Name(_hoveredNode) : Path.GetFileName(CurrentName.TrimEnd('\\')) is { Length: > 0 } leaf ? leaf : CurrentName;
+        CenterName = over ? ShortName.Of(tree.Name(_hoveredNode)) : Path.GetFileName(CurrentName.TrimEnd('\\')) is { Length: > 0 } leaf ? leaf : CurrentName;
         CenterSize = SizeFormat.Format(tree.Size(over ? _hoveredNode : Current));
         CenterNote = over ? EntryRow.Percent(tree.Size(_hoveredNode), tree.Size(Current)) : CanGoUp ? "remonter" : "";
-        int node = _hoveredNode;
-        while (node > FileTree.Root && tree.Parent(node) != Current) node = tree.Parent(node);
-        HighlightedRow = node > FileTree.Root ? node : SunburstControl.NoNode;
+        HighlightedRow = RowOf(_hoveredNode);
+
+        int RowOf(int node)
+        {
+            while (node > FileTree.Root && tree.Parent(node) != Current) node = tree.Parent(node);
+            return node > FileTree.Root ? node : SunburstControl.NoNode;
+        }
     }
+
+    int _hoveredGroup = SunburstControl.NoNode;
+    /// <summary>Dossier dont les petits éléments regroupés sont survolés dans le dessin.</summary>
+    public int HoveredGroup
+    {
+        get => _hoveredGroup;
+        set { if (Set(ref _hoveredGroup, value)) ShowInfo(_hoveredNode != SunburstControl.NoNode ? _hoveredNode : _selectedNode); }
+    }
+
+    /// <summary>Petits éléments regroupés d'un dossier, du plus gros au plus petit.</summary>
+    int[]? GroupIn(int folder)
+    {
+        int count = Segments?.FirstOrDefault(s => s.GroupParent == folder).GroupCount ?? 0;
+        return count > 0 ? Tree!.ChildrenBySize(folder)[^count..] : null;
+    }
+
+    /// <summary>Montre dans la liste les petits éléments regroupés d'un dossier, après y être entré si besoin.</summary>
+    void ShowGroup(int folder)
+    {
+        if (Tree is null || GroupIn(folder) is not { } group) return;
+        if (folder != Current) Navigate(folder);
+        SelectedTab = 0;
+        if (ContentList.Key == SortKey.Size && ContentList.Descending) ContentList.ShowFrom?.Invoke(ContentList.IndexOf(group[0]));
+    }
+
+    string _currentSize = "";
+    public string CurrentSize { get => _currentSize; private set => Set(ref _currentSize, value); }
 
     string _centerName = "", _centerSize = "", _centerNote = "";
     public string CenterName { get => _centerName; private set => Set(ref _centerName, value); }
@@ -842,6 +890,15 @@ public sealed class MainViewModel : ViewModelBase
     public void Collect(int[] nodes)
     {
         if (!IsDeleting && !IsPartial) AddToBasket(nodes);
+    }
+
+    /// <summary>Raison pour laquelle rien de ce qui est glissé ne peut partir ; null si au moins un élément le peut.</summary>
+    public string? DropProblem(int[] nodes)
+    {
+        if (Tree is not { } tree) return "Aucune analyse.";
+        if (IsDeleting || IsPartial) return "Attendez la fin de l'opération en cours.";
+        var reasons = nodes.Select(id => _rules.BlockReason(tree.GetPath(id))).ToList();
+        return reasons.Contains(null) ? null : reasons[0];
     }
 
     void AddToBasket(object? parameter)

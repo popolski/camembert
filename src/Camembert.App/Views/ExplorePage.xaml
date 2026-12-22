@@ -121,7 +121,7 @@
                     </controls:TreemapControl>
                     <controls:SunburstControl Visibility="{Binding IsSunburst, Converter={StaticResource Visible}}" Tree="{Binding Tree}" Segments="{Binding Segments}"
                                               SelectedNode="{Binding SelectedNode}" HoveredNode="{Binding HoveredNode}"
-                                              EnterCommand="{Binding EnterCommand}" UpCommand="{Binding UpCommand}" AnimationsEnabled="{Binding AnimationsEnabled}">
+                                              HoveredGroup="{Binding HoveredGroup}" GroupCommand="{Binding ShowGroupCommand}" EnterCommand="{Binding EnterCommand}" UpCommand="{Binding UpCommand}" AnimationsEnabled="{Binding AnimationsEnabled}">
                         <controls:SunburstControl.ContextMenu>
                             <!-- Le clic droit sélectionne le segment ; les commandes agissent sur la sélection. -->
                             <ContextMenu>
@@ -141,10 +141,7 @@
                         <TextBlock Text="{Binding CenterSize}" Style="{StaticResource H2}" FontSize="22" TextAlignment="Center" AutomationProperties.AutomationId="CenterSize" />
                         <TextBlock Text="{Binding CenterNote}" Style="{StaticResource Small}" FontSize="12" TextAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Margin="4,8,4,0">
-                        <TextBlock Text="{Binding InfoTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Center" Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}" />
-                        <TextBlock Text="{Binding InfoPath}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" AutomationProperties.AutomationId="InfoPath" />
-                    </StackPanel>
+                    <TextBlock Grid.Row="1" Margin="4,8,4,0" Text="{Binding InfoTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Center" Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}" />
                 </Grid>
 
                 <Border Grid.Column="1" Style="{StaticResource CardBox}" Padding="10,10,10,8" Margin="8,4,16,4">
@@ -159,7 +156,11 @@
                     <TabControl.ItemContainerStyle><Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed" /><Setter Property="Foreground" Value="{DynamicResource Ink}" /></Style></TabControl.ItemContainerStyle>
                     <TabItem Header="Contenu du dossier">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="{Binding ListHeader}" Foreground="{DynamicResource SecondaryText}" Margin="4,6" TextTrimming="CharacterEllipsis"
+                            <DockPanel DockPanel.Dock="Top" Margin="6,2,12,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CurrentSize}" Style="{StaticResource H2}" Margin="12,0,0,0" />
+                                <TextBlock Text="{Binding CurrentName}" ToolTip="{Binding CurrentName}" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ListHeader}" Style="{StaticResource Small}" Margin="6,2,6,6" TextTrimming="CharacterEllipsis"
                                        AutomationProperties.AutomationId="ListHeaderText" />
                             <views:EntryList DataContext="{Binding ContentList}" Simple="True"
                                              HighlightedNode="{Binding DataContext.HighlightedRow, RelativeSource={RelativeSource AncestorType=Window}}" />
@@ -292,8 +293,8 @@
                                  Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" />
                     <Button Content="Annuler l'analyse" Command="{Binding CancelCommand}" Padding="10,3" Margin="10,0,0,0" />
                 </StackPanel>
-                <TextBlock Text="{Binding StatusShort}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText" />
+                <TextBlock Text="{Binding Footer}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText" AutomationProperties.HelpText="{Binding Footer}" />
             </DockPanel>
         </Grid>
     </Grid>

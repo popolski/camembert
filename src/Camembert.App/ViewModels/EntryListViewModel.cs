@@ -93,6 +93,9 @@ public sealed class EntryListViewModel : ViewModelBase
     /// <summary>Appelé quand l'utilisateur change la sélection dans la liste.</summary>
     public Action<EntryRow?>? UserSelected { get; set; }
 
+    /// <summary>Posé par la vue : amène une ligne en haut de la liste.</summary>
+    public Action<int>? ShowFrom { get; set; }
+
     public EntryRow? SelectedRow
     {
         get => _selectedRow;

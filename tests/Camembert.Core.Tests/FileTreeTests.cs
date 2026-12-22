@@ -172,6 +172,9 @@ public class FileTreeTests
         Assert.Equal(gros, level1[0].Node);
         Assert.Equal(360f * 750 / 1100, level1[0].Sweep, 0.01f);
         Assert.Equal(-1, level1[2].Node);
+        Assert.Equal((FileTree.Root, 100), (level1[2].GroupParent, level1[2].GroupCount)); // de quoi nommer et ouvrir le regroupement
+        Assert.Equal("100 autres", SunburstLayout.GroupName(tree, FileTree.Root, 100));
+        Assert.Equal("2 éléments", SunburstLayout.GroupName(tree, gros, 2));
         Assert.Equal(360f, level1.Sum(s => s.Sweep), 0.01f);
 
         var level2 = segments.Where(s => s.Depth == 2).ToList();

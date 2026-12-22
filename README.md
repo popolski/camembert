@@ -90,9 +90,12 @@ droits laisse plus de 1 Go de côté, un bandeau le dit et propose cette analyse
   sont conservés à chaque rafraîchissement et à la fin. Suppression, liste à supprimer, recherche et types ne
   s'activent qu'une fois l'analyse terminée, car les tailles sont encore incomplètes. La barre d'état montre
   l'avancement et un bouton « Annuler l'analyse » .
-- **Anneaux** : le disque central est le dossier courant, chaque anneau un niveau (4 au plus). Une teinte par gros
-  élément, gardée par tout son contenu ; les petits éléments sont regroupés en gris. Nom et taille s'écrivent sur les
-  arcs assez grands ; le centre montre l'élément survolé.
+- **Anneaux** : le disque central est le dossier courant, chaque anneau un niveau (5 au plus, de plus en plus fins).
+  Les couleurs suivent un dégradé continu autour du cercle ; le contenu d'un dossier garde sa teinte. Nom et taille
+  s'écrivent sur les arcs assez grands, sans les mentions techniques des films et séries (« Six.Feet.Under.S05.MULTi.1080p »
+  s'y lit « Six Feet Under S05 » ; la liste et les fichiers gardent leur vrai nom). Le centre montre l'élément survolé.
+  Les petits éléments d'un dossier sont regroupés en un arc pâle : leur nombre et leur taille au survol, et un clic les
+  montre dans la liste.
   Clic sur un dossier : y entrer. Clic au centre, molette vers l'arrière ou Retour arrière : remonter. Clic sur un
   fichier : le choisir. Clic droit : menu. Le changement de dossier est animé (250 ms), sauf animations coupées.
 - **Liste**, à droite : les éléments du dossier, liés au dessin (survoler l'un éclaire l'autre). Clic sur un en-tête :
@@ -102,7 +105,8 @@ droits laisse plus de 1 Go de côté, un bandeau le dit et propose cette analyse
 - **Rectangles** (menu « … », choix mémorisé) : chaque fichier est un rectangle d'aire proportionnelle à sa taille,
   rangé dans celui de son dossier ; les gros fichiers isolés sautent aux yeux. Couleurs par dossier ou par type de
   fichier. Ici, clic = choisir, double-clic = entrer.
-- **Nombre de fichiers et moteur utilisé** : sous le dessin ; le détail (durée, écart avec Windows) au survol.
+- **Ligne sous le dessin** : chemin de l'élément survolé ou choisi ; sinon nombre de fichiers et moteur utilisé, avec le
+  détail (durée, écart avec Windows) dans l'info-bulle.
 - **Recherche** (champ en haut à droite ; critères détaillés à droite du dessin) : porte sur toute l'analyse, sans relire le disque.
   Critères cumulables : partie du nom (sans distinction de casse), extensions (`mp4, mkv`), catégorie, fichiers ou
   dossiers, taille minimale et maximale (`500 Mo`, `1,5 Go` ; un nombre seul est en Mo).
@@ -124,7 +128,8 @@ droits laisse plus de 1 Go de côté, un bandeau le dit et propose cette analyse
   la **Corbeille Windows** (API Shell `IFileOperation`), d'où ils restent restaurables.
 - **Zone « à supprimer »** (en bas de la fenêtre) : y glisser des éléments depuis le dessin ou une liste, pour rassembler des éléments de dossiers différents et les supprimer
   en une fois (« Tout supprimer… »). Y déposer un élément ne supprime rien, et le lâcher ailleurs (Explorateur, autre logiciel) ne fait rien ; un dossier remplace ce qu'il contient
-  déjà dans la liste, donc le total ne compte rien deux fois. « Vider la liste » la vide sans rien supprimer.
+  déjà dans la liste, donc le total ne compte rien deux fois. Un élément protégé montre un cadenas et la raison
+  dès qu'on commence à le glisser. « Vider la liste » la vide sans rien supprimer.
 - La Corbeille étant sur le même disque, l'espace n'est réellement libéré qu'en la vidant (Nettoyage recommandé,
   ou Windows).
 - Les tailles sont mises à jour partout sans nouvelle analyse ; ce qui n'a pas pu être supprimé est signalé avec la
@@ -190,7 +195,7 @@ Les enfants d'un dossier s'ajoutent en un seul bloc (`AddChildren`), donc un par
   précédée de l'écriture par Windows de ses données en attente ; sur un disque très sollicité, cette étape seule
   peut prendre plusieurs secondes.
 - L'écart affiché avec l'espace utilisé selon Windows vient de ces points (et, en analyse standard, des dossiers inaccessibles).
-- Les petits éléments (moins de 1,5° d'arc) sont regroupés en un segment gris dans le diagramme ; ils restent tous dans la liste.
+- Les petits éléments (moins de 3° d'arc) sont regroupés en un arc pâle dans le diagramme ; ils restent tous dans la liste.
 - Résultat partiel : analyses standard et complète seulement. L'analyse rapide lit la MFT d'un trait dans un processus élevé et ne
   livre l'arbre qu'à la fin (une dizaine de secondes pour un disque entier).
 - Résultat partiel : un dossier pas encore lu y apparaît vide (0 octet) jusqu'au rafraîchissement suivant ; la liste

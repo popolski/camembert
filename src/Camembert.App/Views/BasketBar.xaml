@@ -4,10 +4,15 @@
              xmlns:views="clr-namespace:Camembert.App.Views">
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible" /></UserControl.Resources>
     <!-- DataContext : MainViewModel. Zone de dépôt : rassemble ce qui doit partir, puis tout part en une fois après confirmation. -->
-    <Grid Margin="16,6,16,12" Background="Transparent" AllowDrop="True" DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
+    <Grid Margin="16,4,16,12" Background="Transparent" AllowDrop="True" DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
         <Rectangle x:Name="Plate" RadiusX="12" RadiusY="12" StrokeThickness="1.5" StrokeDashArray="5 4" Stroke="{DynamicResource SecondaryText}" Fill="{DynamicResource Hover}" Opacity="0.55" />
-        <DockPanel Margin="16,10">
-            <DockPanel DockPanel.Dock="Top" MinHeight="32">
+        <!-- Pendant un glisser : invite, ou cadenas et raison si rien de ce qui est tenu ne peut partir. -->
+        <StackPanel x:Name="Invite" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="InviteIcon" Style="{StaticResource Icon}" Margin="0,0,12,0" />
+            <TextBlock x:Name="InviteText" VerticalAlignment="Center" FontWeight="SemiBold" AutomationProperties.AutomationId="DropInvite" />
+        </StackPanel>
+        <DockPanel x:Name="Idle" Margin="16,8">
+            <DockPanel DockPanel.Dock="Top">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding HasBasketItems, Converter={StaticResource Visible}}">
                     <ToggleButton x:Name="ShowList" Content="Voir la liste" Padding="12,6" />
                     <Button Style="{StaticResource Btn}" Content="Vider la liste" Command="{Binding ClearBasketCommand}" Padding="12,7" Margin="8,0,0,0" ToolTip="Retirer tous les éléments de la liste, sans rien supprimer" />

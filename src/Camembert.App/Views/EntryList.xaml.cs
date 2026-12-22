@@ -12,7 +12,24 @@ namespace Camembert.App.Views;
 /// </summary>
 public partial class EntryList : UserControl
 {
-    public EntryList() => InitializeComponent();
+    public EntryList()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (Model is { } model) model.ShowFrom = ShowFrom;
+        };
+    }
+
+    /// <summary>Fait défiler jusqu'à ce que la ligne soit en haut de la liste.</summary>
+    void ShowFrom(int index)
+    {
+        if (index >= List.Items.Count) return;
+        List.UpdateLayout();
+        List.ScrollIntoView(List.Items[^1]);
+        List.UpdateLayout();
+        List.ScrollIntoView(List.Items[index]);
+    }
 
     /// <summary>Largeur de la colonne « Nom », plus grande quand la liste occupe toute la page.</summary>
     public double NameWidth { get => NameColumn.Width; set => NameColumn.Width = value; }
@@ -63,7 +80,7 @@ public partial class EntryList : UserControl
             var nodes = _pressed;
             _pressed = [];
             e.Handled = true;
-            NodeDrag.Start(List, nodes);
+            if (Main?.Tree is { } tree) NodeDrag.Start(List, nodes, tree);
             return;
         }
         if (Model?.Kind == ListKind.Content && Main is { } main) main.HoveredNode = RowAt(e.OriginalSource)?.Id ?? SunburstControl.NoNode;

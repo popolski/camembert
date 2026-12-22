@@ -14,7 +14,8 @@ namespace Camembert.App.Controls;
 
 /// <summary>
 /// Diagramme sunburst. Le disque central est le dossier courant ; chaque anneau est un niveau.
-/// Souris : clic sur un dossier = y entrer, sur un fichier = le choisir, au centre = remonter ; glisser = emporter vers la
+/// Souris : clic sur un dossier = y entrer, sur des petits éléments regroupés = les voir dans la liste,
+/// sur un fichier = le choisir, au centre = remonter ; glisser = emporter vers la
 /// zone « à supprimer » ; clic droit = sélection puis menu contextuel. Molette : vers l'avant = entrer dans le dossier survolé,
 /// vers l'arrière = remonter (la molette navigue, elle ne zoome pas).
 /// Au repos, les segments sont dessinés une fois dans un SKPicture ; survol et sélection ne redessinent que
@@ -31,6 +32,8 @@ public sealed class SunburstControl : SKElement
         (c, e) => c.OnSegmentsChanged((IReadOnlyList<SunburstSegment>?)e.OldValue));
     public static readonly DependencyProperty SelectedNodeProperty = Register(nameof(SelectedNode), NoNode, twoWay: true);
     public static readonly DependencyProperty HoveredNodeProperty = Register(nameof(HoveredNode), NoNode, twoWay: true);
+    public static readonly DependencyProperty HoveredGroupProperty = Register(nameof(HoveredGroup), NoNode, twoWay: true);
+    public static readonly DependencyProperty GroupCommandProperty = Register<ICommand?>(nameof(GroupCommand), null);
     public static readonly DependencyProperty EnterCommandProperty = Register<ICommand?>(nameof(EnterCommand), null);
     public static readonly DependencyProperty UpCommandProperty = Register<ICommand?>(nameof(UpCommand), null);
     public static readonly DependencyProperty AnimationsEnabledProperty = Register(nameof(AnimationsEnabled), true);
@@ -39,6 +42,10 @@ public sealed class SunburstControl : SKElement
     public IReadOnlyList<SunburstSegment>? Segments { get => (IReadOnlyList<SunburstSegment>?)GetValue(SegmentsProperty); set => SetValue(SegmentsProperty, value); }
     public int SelectedNode { get => (int)GetValue(SelectedNodeProperty); set => SetValue(SelectedNodeProperty, value); }
     public int HoveredNode { get => (int)GetValue(HoveredNodeProperty); set => SetValue(HoveredNodeProperty, value); }
+    /// <summary>Dossier dont les petits éléments regroupés sont survolés.</summary>
+    public int HoveredGroup { get => (int)GetValue(HoveredGroupProperty); set => SetValue(HoveredGroupProperty, value); }
+    /// <summary>Clic sur des petits éléments regroupés. Paramètre : leur dossier.</summary>
+    public ICommand? GroupCommand { get => (ICommand?)GetValue(GroupCommandProperty); set => SetValue(GroupCommandProperty, value); }
     public ICommand? EnterCommand { get => (ICommand?)GetValue(EnterCommandProperty); set => SetValue(EnterCommandProperty, value); }
     public ICommand? UpCommand { get => (ICommand?)GetValue(UpCommandProperty); set => SetValue(UpCommandProperty, value); }
     /// <summary>Réglage de l'application ; les animations restent coupées si Windows a désactivé les siennes.</summary>
@@ -61,7 +68,7 @@ public sealed class SunburstControl : SKElement
     SKSizeI _pictureSize;
     bool _centerHovered;
     // Géométrie en pixels du dernier rendu, et facteur pixels / unités WPF.
-    float _centerX, _centerY, _innerRadius, _ringWidth, _scale = 1;
+    float _centerX, _centerY, _innerRadius, _outerRadius, _scale = 1;
     // Animation : position de départ de chaque élément déjà visible avant le changement de dossier.
     Dictionary<int, SunburstSegment>? _from;
     readonly Stopwatch _animationClock = new();
@@ -88,6 +95,8 @@ public sealed class SunburstControl : SKElement
     {
         DropPicture();
         StopAnimation();
+        _fromSpan = _span;
+        _span = SpanNeeded();
         // Respecte le réglage Windows « Afficher les animations ».
         if (!AnimationsEnabled || !SystemParameters.ClientAreaAnimation || !IsVisible || old is not { Count: > 0 } || Segments is not { Count: > 0 }) return;
         _from = [];
@@ -119,18 +128,21 @@ public sealed class SunburstControl : SKElement
         _centerY = e.Info.Height / 2f;
         float radius = Math.Min(e.Info.Width, e.Info.Height) / 2f - 6 * _scale;
         if (radius <= 20) return;
-        _innerRadius = radius * 0.3f;
-        _ringWidth = (radius - _innerRadius) / SunburstLayout.MaxDepth;
+        _innerRadius = radius * 0.28f;
+        _outerRadius = radius;
 
         if (_from is not null)
         {
             double progress = _animationClock.Elapsed.TotalMilliseconds / AnimationMilliseconds;
             if (progress < 1)
             {
-                DrawSegments(canvas, tree, segments, _from, (float)(1 - Math.Pow(1 - progress, 3))); // décélération
+                float t = (float)(1 - Math.Pow(1 - progress, 3)); // décélération
+                _span = _fromSpan + (SpanNeeded() - _fromSpan) * t;
+                DrawSegments(canvas, tree, segments, _from, t);
                 return;
             }
             StopAnimation();
+            _span = SpanNeeded();
         }
 
         if (_picture is null || _pictureSize != e.Info.Size)
@@ -150,19 +162,20 @@ public sealed class SunburstControl : SKElement
             paint.Color = Ink(28);
             canvas.DrawCircle(_centerX, _centerY, _innerRadius - 2 * _scale, paint);
         }
-        int hovered = HoveredNode, selected = SelectedNode;
-        if (hovered == NoNode && selected == NoNode) return;
+        int hovered = HoveredNode, selected = SelectedNode, group = HoveredGroup;
+        if (hovered == NoNode && selected == NoNode && group == NoNode) return;
         foreach (var segment in segments)
         {
-            if (segment.Node == NoNode || (segment.Node != hovered && segment.Node != selected)) continue;
+            bool lit = segment.Node == NoNode ? segment.GroupParent == group : segment.Node == hovered;
+            if (!lit && (segment.Node == NoNode || segment.Node != selected)) continue;
             using var path = SegmentPath(segment.Start, segment.Sweep, segment.Depth);
-            if (segment.Node == hovered)
+            if (lit)
             {
                 paint.Style = SKPaintStyle.Fill;
                 paint.Color = Ink(ThemeService.IsDark ? (byte)60 : (byte)40);
                 canvas.DrawPath(path, paint);
             }
-            if (segment.Node == selected)
+            if (segment.Node != NoNode && segment.Node == selected)
             {
                 paint.Style = SKPaintStyle.Stroke;
                 paint.StrokeWidth = 2 * _scale;
@@ -187,8 +200,7 @@ public sealed class SunburstControl : SKElement
         foreach (var segment in segments)
         {
             bool isGroup = segment.Node == NoNode;
-            // Petits éléments regroupés : une ombre discrète, pour que le regard aille aux gros.
-            var color = isGroup ? Ink(26) : Palette.Color(segment.Hue, segment.Depth, tree.IsDirectory(segment.Node));
+            var color = isGroup ? Palette.GroupColor(segment.Hue) : Palette.Color(segment.Hue, segment.Depth, tree.IsDirectory(segment.Node));
             float start = segment.Start, sweep = segment.Sweep, depth = segment.Depth;
             if (from is not null)
             {
@@ -202,48 +214,99 @@ public sealed class SunburstControl : SKElement
                     color = color.WithAlpha((byte)(color.Alpha * t));
             }
             fill.Color = color;
+            separator.StrokeWidth = (segment.Depth > 2 ? 1 : 1.5f) * _scale;
             using var path = SegmentPath(start, sweep, depth);
             canvas.DrawPath(path, fill);
             canvas.DrawPath(path, separator);
         }
     }
 
-    /// <summary>Nom, et taille s'il reste de la place, écrits le long des arcs assez grands. Le reste se lit au survol et dans la liste.</summary>
+    /// <summary>Nom, sur trois lignes au plus, puis taille, le long des arcs assez grands. Le reste se lit au survol et dans la liste.</summary>
     void DrawLabels(SKCanvas canvas, FileTree tree, IReadOnlyList<SunburstSegment> segments)
     {
         using var typeface = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold);
-        using var font = new SKFont(typeface, 12 * _scale);
-        using var paint = new SKPaint { IsAntialias = true, };
-        if (_ringWidth < 18 * _scale) return;
+        using var font = new SKFont(typeface, 11.5f * _scale) { Subpixel = true, Hinting = SKFontHinting.None }; // sinon les lettres se chevauchent sur un arc
+        using var paint = new SKPaint { IsAntialias = true };
+        float line = 15 * _scale;
         foreach (var s in segments)
         {
-            if (s.Node == NoNode) continue;
-            float middle = _innerRadius + (s.Depth - 0.5f) * _ringWidth, room = middle * s.Sweep * MathF.PI / 180 - 14 * _scale;
-            if (room < 24 * _scale) continue;
-            string name = tree.Name(s.Node), label = name + "  " + SizeFormat.Format(tree.Size(s.Node));
-            if (font.MeasureText(label) > room) label = name;
-            while (label.Length > 1 && font.MeasureText(label) > room) label = label[..^2] + "…";
-            if (label != name && label.Length < 7 && label.EndsWith('…')) continue; // trop coupé pour dire quelque chose
+            if (s.Node == NoNode && s.Depth > 1) continue; // nommé au survol seulement
+            float inner = Radius(s.Depth - 1), outer = Radius(s.Depth), middle = (inner + outer) / 2;
+            int capacity = (int)((outer - inner - 4 * _scale) / line);
+            if (capacity < 1) continue;
+            // Place disponible sur la ligne la plus proche du centre, donc valable pour toutes.
+            float Room(int lines) => (middle - (lines - 1) * line / 2) * s.Sweep * MathF.PI / 180 - 9 * _scale;
 
-            // Encre sombre ou blanche selon la clarté de l'arc.
-            var arc = Palette.Color(s.Hue, s.Depth, tree.IsDirectory(s.Node));
-            paint.Color = 0.299 * arc.Red + 0.587 * arc.Green + 0.114 * arc.Blue > 125 ? new SKColor(0x0A, 0x0F, 0x1C) : SKColors.White;
+            bool isGroup = s.Node == NoNode;
+            string name = isGroup ? SunburstLayout.GroupName(tree, s.GroupParent, s.GroupCount) : ShortName.Of(tree.Name(s.Node));
+            List<string>? lines = null;
+            for (int count = 1; lines is null && count <= Math.Min(3, capacity); count++) lines = Wrap(name, count, Room(count), font);
+            if (lines is null)
+            {
+                string cut = name;
+                while (cut.Length > 1 && font.MeasureText(cut) > Room(1)) cut = cut[..^2].TrimEnd() + "…";
+                if (cut.Length < 9) continue; // trop coupé pour dire quelque chose
+                lines = [cut];
+            }
+            string size = SizeFormat.Format(isGroup ? tree.ChildrenBySize(s.GroupParent)[^s.GroupCount..].Sum(tree.Size) : tree.Size(s.Node));
+            if (lines.Count < capacity && font.MeasureText(size) <= Room(lines.Count + 1)) lines.Add(size);
 
-            // Moitié basse : texte tracé dans l'autre sens, pour ne pas être à l'envers.
+            // Encre sombre ou blanche selon la clarté de l'arc ; celle du thème sur un regroupement, presque transparent.
+            var arc = isGroup ? default : Palette.Color(s.Hue, s.Depth, tree.IsDirectory(s.Node));
+            paint.Color = isGroup ? Ink(170) : 0.299 * arc.Red + 0.587 * arc.Green + 0.114 * arc.Blue > 125 ? new SKColor(0x0A, 0x0F, 0x1C) : SKColors.White;
+
+            // Moitié basse : texte tracé dans l'autre sens, pour ne pas être à l'envers ; sa première ligne est alors côté centre.
             bool flip = (s.Start + s.Sweep / 2) is > 90 and < 270;
-            float baseline = middle + (flip ? 1 : -1) * 4.2f * _scale;
-            using var builder = new SKPathBuilder();
             float sweep = Math.Min(s.Sweep, 359);
-            builder.AddArc(Square(baseline), flip ? s.Start - 90 + sweep : s.Start - 90, flip ? -sweep : sweep);
-            using var path = builder.Detach();
-            canvas.DrawTextOnPath(label, path, SKPoint.Empty, false, SKTextAlign.Center, font, paint);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                float baseline = middle + (flip ? -1 : 1) * ((lines.Count - 1) / 2f - i) * line + (flip ? 1 : -1) * 4 * _scale;
+                using var builder = new SKPathBuilder();
+                builder.AddArc(Square(baseline), flip ? s.Start - 90 + sweep : s.Start - 90, flip ? -sweep : sweep);
+                using var path = builder.Detach();
+                canvas.DrawTextOnPath(lines[i], path, SKPoint.Empty, false, SKTextAlign.Center, font, paint);
+            }
         }
     }
+
+    /// <summary>Répartit les mots d'un nom sur <paramref name="count"/> lignes au plus ; null si ça ne tient pas en entier.</summary>
+    static List<string>? Wrap(string name, int count, float room, SKFont font)
+    {
+        List<string> lines = [""];
+        foreach (string word in name.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string longer = lines[^1].Length == 0 ? word : lines[^1] + " " + word;
+            if (font.MeasureText(longer) <= room) lines[^1] = longer;
+            else if (lines[^1].Length > 0 && lines.Count < count && font.MeasureText(word) <= room) lines.Add(word);
+            else return null;
+        }
+        return lines;
+    }
+
+    // Épaisseur relative des anneaux : les premiers portent les noms, les derniers ne donnent plus qu'un aperçu.
+    static readonly float[] RingWeights = [1f, 0.8f, 0.55f, 0.32f, 0.22f];
+
+    /// <summary>Rayon extérieur de l'anneau <paramref name="depth"/> (0 = disque central) ; fractionnaire pendant une animation.</summary>
+    float Radius(float depth)
+    {
+        return _innerRadius + (_outerRadius - _innerRadius) * Weight(depth) / _span;
+    }
+
+    static float Weight(float depth)
+    {
+        float sum = 0;
+        for (int i = 0; i < RingWeights.Length; i++) sum += RingWeights[i] * Math.Clamp(depth - i, 0, 1);
+        return sum;
+    }
+
+    // Poids total des anneaux présents : un dossier peu profond remplit quand même la place. Au moins trois, sinon ils seraient énormes.
+    float _span = Weight(3), _fromSpan;
+    float SpanNeeded() => Weight(Math.Max(3, Segments is { Count: > 0 } segments ? segments.Max(s => s.Depth) : 0));
 
     /// <param name="depth">Niveau de l'anneau, 1 = contre le disque central ; fractionnaire pendant une animation.</param>
     SKPath SegmentPath(float startAngle, float sweep, float depth)
     {
-        float inner = _innerRadius + (depth - 1) * _ringWidth, outer = inner + _ringWidth;
+        float inner = Radius(depth - 1), outer = Radius(depth);
         using var path = new SKPathBuilder();
         if (sweep >= 359.9f)
         {
@@ -265,11 +328,12 @@ public sealed class SunburstControl : SKElement
     int HitTest(Point position)
     {
         var segments = Segments;
-        if (segments is null || _ringWidth <= 0) return -1;
+        if (segments is null || _outerRadius <= 0) return -1;
         double dx = position.X * _scale - _centerX, dy = position.Y * _scale - _centerY;
         double distance = Math.Sqrt(dx * dx + dy * dy);
         if (distance < _innerRadius) return CenterHit;
-        int depth = 1 + (int)((distance - _innerRadius) / _ringWidth);
+        int depth = 1;
+        while (depth <= SunburstLayout.MaxDepth && distance >= Radius(depth)) depth++;
         double angle = Math.Atan2(dx, -dy) * 180 / Math.PI; // 0 = haut, sens horaire
         if (angle < 0) angle += 360;
         for (int i = 0; i < segments.Count; i++)
@@ -280,6 +344,7 @@ public sealed class SunburstControl : SKElement
         return -1;
     }
 
+    int GroupAt(Point position) => HitTest(position) is >= 0 and var hit ? Segments![hit].GroupParent : NoNode;
     int NodeAt(Point position) => HitTest(position) is >= 0 and var hit ? Segments![hit].Node : NoNode;
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -290,7 +355,7 @@ public sealed class SunburstControl : SKElement
             int node = _pressed;
             _pressed = NoNode;
             SetCurrentValue(SelectedNodeProperty, node);
-            NodeDrag.Start(this, [node]);
+            NodeDrag.Start(this, [node], Tree!);
             return;
         }
         int hit = HitTest(e.GetPosition(this));
@@ -300,14 +365,17 @@ public sealed class SunburstControl : SKElement
             _centerHovered = center;
             InvalidateVisual();
         }
-        Cursor = center && UpCommand?.CanExecute(null) == true || hit >= 0 && Segments![hit].Node is >= 0 and var over && Tree?.IsDirectory(over) == true ? Cursors.Hand : null;
-        SetCurrentValue(HoveredNodeProperty, hit >= 0 ? Segments![hit].Node : NoNode);
+        int over = hit >= 0 ? Segments![hit].Node : NoNode, group = hit >= 0 ? Segments![hit].GroupParent : NoNode;
+        Cursor = center && UpCommand?.CanExecute(null) == true || group != NoNode || over != NoNode && Tree?.IsDirectory(over) == true ? Cursors.Hand : null;
+        SetCurrentValue(HoveredGroupProperty, group);
+        SetCurrentValue(HoveredNodeProperty, over);
     }
 
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
         _centerHovered = false;
+        SetCurrentValue(HoveredGroupProperty, NoNode);
         SetCurrentValue(HoveredNodeProperty, NoNode);
         InvalidateVisual();
     }
@@ -315,7 +383,7 @@ public sealed class SunburstControl : SKElement
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
-        _pressed = NoNode;
+        _pressed = _pressedGroup = NoNode;
         if (e.ClickCount > 1) return; // double-clic par habitude : le premier clic est déjà entré, ne pas descendre deux fois
         if (HitTest(e.GetPosition(this)) == CenterHit)
         {
@@ -323,19 +391,21 @@ public sealed class SunburstControl : SKElement
             return;
         }
         _pressed = NodeAt(e.GetPosition(this));
+        _pressedGroup = GroupAt(e.GetPosition(this));
         _pressedAt = e.GetPosition(this);
         if (_pressed == NoNode) SetCurrentValue(SelectedNodeProperty, NoNode);
     }
 
     // Élément sous le bouton gauche enfoncé : clic s'il est relâché sur place, sinon glisser.
-    int _pressed = NoNode;
+    int _pressed = NoNode, _pressedGroup = NoNode;
     Point _pressedAt;
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        int node = _pressed;
-        _pressed = NoNode;
+        int node = _pressed, group = _pressedGroup;
+        _pressed = _pressedGroup = NoNode;
+        if (group != NoNode && group == GroupAt(e.GetPosition(this))) GroupCommand?.Execute(group);
         if (node == NoNode || node != NodeAt(e.GetPosition(this))) return;
         if (Tree?.IsDirectory(node) == true) EnterCommand?.Execute(node);
         else SetCurrentValue(SelectedNodeProperty, node);
