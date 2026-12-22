@@ -16,7 +16,9 @@ namespace Camembert.Scanner.Ntfs;
 /// </summary>
 public sealed class NtfsScanEngine : IScanEngine
 {
-    const int ChunkBytes = 4 << 20;
+    // Un disque dur perd ~15 ms à chaque aller-retour quand un autre programme le lit aussi. Mesuré avec quatre lecteurs
+    // concurrents : 46 Mo/s par blocs de 4 Mo, 89 Mo/s par blocs de 16 Mo ; disque libre, aucune différence notable.
+    const int ChunkBytes = 16 << 20;
 
     public string Name => "analyse rapide NTFS (MFT)";
 
@@ -65,12 +67,12 @@ public sealed class NtfsScanEngine : IScanEngine
         var runs = ReadMftRuns(handle, data.MftStartLcn * clusterSize, recordSize, clusterSize);
         var index = new MftIndex((int)recordCount);
 
-        // Un thread lit le volume par blocs de 4 Mo, celui-ci décode (moins d'une seconde pour 5 millions
+        // Un thread lit le volume par blocs de 16 Mo, celui-ci décode (moins d'une seconde pour 5 millions
         // d'enregistrements) : la durée est celle de la lecture du disque. Mesuré : quatre lecteurs en parallèle
         // n'apportent rien de mesurable, d'où un seul.
-        using var chunks = new BlockingCollection<(byte[] Buffer, int Length, int FirstRecord)>(4);
+        using var chunks = new BlockingCollection<(byte[] Buffer, int Length, int FirstRecord)>(1);
         using var free = new BlockingCollection<byte[]>();
-        for (int i = 0; i < 5; i++) free.Add(GC.AllocateUninitializedArray<byte>(ChunkBytes));
+        for (int i = 0; i < 3; i++) free.Add(GC.AllocateUninitializedArray<byte>(ChunkBytes));
         Exception? readError = null;
         var reader = new Thread(() =>
         {

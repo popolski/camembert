@@ -98,7 +98,9 @@ public static class SafeDelete
         return completion.Task;
     }
 
-    const int BatchSize = 100;
+    // Windows traite chaque fichier un à un (~2 ms), quels que soient la taille des lots, le nombre de threads ou l'API :
+    // mesuré. Des petits lots ne coûtent rien et font avancer le compteur.
+    const int BatchSize = 10;
 
     static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 

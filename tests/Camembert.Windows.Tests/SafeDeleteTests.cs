@@ -153,7 +153,7 @@ public sealed class SafeDeleteTests : IDisposable
             Assert.NotNull(results[42].Problem);
             Assert.True(File.Exists(requests[42].Path));
             Assert.Equal(249, recycled.Count);
-            Assert.Equal([100, 200, 250], reports);
+            Assert.Equal(Enumerable.Range(1, 25).Select(i => i * 10), reports);
 
             var (sizeAfter, countAfter) = RecycleBin.Measure();
             Assert.Equal(countBefore + 249, countAfter);
@@ -169,6 +169,42 @@ public sealed class SafeDeleteTests : IDisposable
     sealed class SyncProgress(Action<int> report) : IProgress<int>
     {
         public void Report(int value) => report(value);
+    }
+
+    [Fact]
+    public void Emptying_erases_orphans_and_read_only_files_but_keeps_locked_items_and_never_follows_links()
+    {
+        // Une fausse Corbeille, dans le dossier du test : la vraie n'est pas touchée.
+        var bin = Directory.CreateDirectory(Path.Combine(_root, "corbeille"));
+        string In(string name) => Path.Combine(bin.FullName, name);
+        void Item(string id, bool withInfo = true)
+        {
+            Directory.CreateDirectory(In("$R" + id + @"\sous"));
+            File.WriteAllText(In("$R" + id + @"\sous\f.txt"), "x");
+            if (withInfo) File.WriteAllText(In("$I" + id), "fiche");
+        }
+        Item("NORMAL");
+        Item("ORPHELIN", withInfo: false);
+        Item("LECTURE");
+        File.SetAttributes(In(@"$RLECTURE\sous\f.txt"), FileAttributes.ReadOnly | FileAttributes.Hidden);
+        Item("VERROU");
+        Item("LIEN");
+        File.WriteAllText(In("desktop.ini"), "à garder");
+        string outside = Directory.CreateDirectory(Path.Combine(_root, "dehors")).FullName;
+        File.WriteAllText(Path.Combine(outside, "précieux.txt"), "x");
+        File.SetAttributes(Path.Combine(outside, "précieux.txt"), FileAttributes.ReadOnly);
+        File.SetAttributes(In(@"$RLIEN\sous\f.txt"), FileAttributes.ReadOnly); // passe aussi par la reprise
+        using (var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{In(@"$RLIEN\jonction")}\" \"{outside}\"")
+               { CreateNoWindow = true, UseShellExecute = false })!)
+            mklink.WaitForExit();
+        Assert.True(Directory.Exists(In(@"$RLIEN\jonction")));
+
+        using (new FileStream(In(@"$RVERROU\sous\f.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+            RecycleBin.Erase(bin);
+
+        Assert.Equal(["$IVERROU", "$RVERROU", "desktop.ini"], bin.GetFileSystemInfos().Select(e => e.Name).Order(StringComparer.Ordinal));
+        Assert.True(File.GetAttributes(Path.Combine(outside, "précieux.txt")).HasFlag(FileAttributes.ReadOnly));
+        File.SetAttributes(Path.Combine(outside, "précieux.txt"), FileAttributes.Normal); // pour le ménage du test
     }
 
     [Fact]

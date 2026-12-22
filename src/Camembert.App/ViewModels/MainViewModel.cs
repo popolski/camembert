@@ -978,7 +978,8 @@ public sealed class MainViewModel : ViewModelBase
         List<DeleteResult> results;
         try
         {
-            results = await SafeDelete.SendToRecycleBinAsync(requests, _rules, new System.Windows.Interop.WindowInteropHelper(window).Handle);
+            results = await SafeDelete.SendToRecycleBinAsync(requests, _rules, new System.Windows.Interop.WindowInteropHelper(window).Handle,
+                new Progress<int>(done => { if (IsDeleting && done < requests.Count) BasketMessage = $"Envoi à la Corbeille : {done} / {requests.Count}…"; }));
         }
         catch (Exception e)
         {

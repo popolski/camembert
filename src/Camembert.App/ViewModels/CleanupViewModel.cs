@@ -185,7 +185,7 @@ public sealed class CleanupViewModel : ViewModelBase
     {
         if (_busy) return;
         var window = Application.Current.MainWindow;
-        var (size, count) = RecycleBin.Measure();
+        var (size, count) = await Task.Run(RecycleBin.Measure);
         string question = $"Vider la Corbeille ?\n\n{count} élément(s), {SizeFormat.Format(size)}, sur tous les disques.\n\n" +
                           "C'est définitif : ces éléments ne pourront plus être restaurés.";
         if (MessageBox.Show(window, question, "Camembert — vider la Corbeille", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
@@ -195,7 +195,7 @@ public sealed class CleanupViewModel : ViewModelBase
         {
             card.Status = "Vidage de la Corbeille…";
             string? error = await RecycleBin.EmptyAsync(new System.Windows.Interop.WindowInteropHelper(window).Handle);
-            var (after, remaining) = RecycleBin.Measure();
+            var (after, remaining) = await Task.Run(RecycleBin.Measure);
             Log.Information("Corbeille vidée : {Before} octets avant, {After} après ({Error})", size, after, error ?? "succès");
             card.Status = error ?? $"Corbeille vidée : {SizeFormat.Format(Math.Max(size - after, 0))} libérés." +
                                    (remaining > 0 ? $" {remaining} élément(s) restants (utilisés ou protégés)." : "");

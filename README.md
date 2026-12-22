@@ -158,7 +158,7 @@ Page « Nettoyage », mesurée en arrière-plan à chaque ouverture (repris de l
 | Caches des navigateurs (Chrome, Edge, Brave, Firefox) | Mettre à la Corbeille |
 | Rapports de plantage (`%LOCALAPPDATA%\CrashDumps`) | Mettre à la Corbeille |
 | Caches développeur (npm, pip) | Mettre à la Corbeille |
-| Corbeille (tous les disques) | Vider la Corbeille : **définitif**, seule action irréversible de l'application |
+| Corbeille (tous les disques) | Vider la Corbeille : **définitif**, seule action irréversible de l'application. Efface aussi les restes d'un vidage interrompu, que Windows ne voit plus |
 | Téléchargements (plus de 100 Mo) | Analyser le dossier dans le diagramme |
 | Fichiers temporaires de Windows (`Windows\Temp`, Windows Update, `Minidump`, `MEMORY.DMP`) | Information ; bouton vers Paramètres › Stockage |
 | `hiberfil.sys`, `Windows.old` (plus de 100 Mo) | Information : comment les supprimer avec Windows |
@@ -205,6 +205,8 @@ Les enfants d'un dossier s'ajoutent en un seul bloc (`AddChildren`), donc un par
 - La recherche garde en mémoire une copie en minuscules des noms (environ 25 octets par entrée), créée à la première recherche.
 - Suppression : un dossier dont le contenu profond a changé sans que sa propre date change n'est pas détecté
   comme modifié (seule la date du dossier lui-même est comparée) ; il part alors à la Corbeille avec son contenu actuel.
+- Envoi à la Corbeille : Windows traite chaque fichier un à un (environ 2 ms par fichier mesuré) ; un dossier de 10 000 fichiers
+  demande une vingtaine de secondes, quelle que soit sa taille en octets.
 - Suppression : un chemin de 260 caractères ou plus est refusé par la Corbeille Windows.
 - Suppression d'un fichier à plusieurs liens physiques : l'espace n'est réellement libéré que lorsque tous ses noms
   ont disparu ; la taille « libérée » affichée est celle du nom qui la portait dans l'analyse.
