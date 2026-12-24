@@ -27,7 +27,7 @@
                 </StackPanel>
             </DockPanel>
             <Grid Visibility="{Binding HasBasketItems, Converter={StaticResource Visible}}">
-                <views:EntryList DataContext="{Binding BasketList}" Height="150" Margin="0,8,0,0" NameWidth="420"
+                <views:EntryList DataContext="{Binding BasketList}" Height="150" Margin="0,8,0,0" Fill="True"
                                  Visibility="{Binding IsChecked, ElementName=ShowList, Converter={StaticResource Visible}}" />
             </Grid>
         </DockPanel>

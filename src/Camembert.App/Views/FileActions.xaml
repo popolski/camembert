@@ -4,15 +4,16 @@
              xmlns:views="clr-namespace:Camembert.App.Views"
              xmlns:controls="clr-namespace:Camembert.App.Controls">
     <!-- DataContext : MainViewModel. Actions sur l'élément choisi (dernier sélectionné dans le dessin ou une liste). -->
-    <StackPanel>
-        <TextBlock Text="{Binding FocusText}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" AutomationProperties.AutomationId="FocusText" />
-        <WrapPanel>
-            <Button Content="Aperçu" Command="{Binding PreviewCommand}" Padding="8,5" Margin="0,0,5,4" />
-            <Button Content="Supprimer…" Command="{Binding DeleteCommand}" Padding="8,5" Margin="0,0,5,4"
+    <DockPanel>
+        <WrapPanel x:Name="Actions" DockPanel.Dock="Bottom">
+            <WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding HasFocus}" Value="False"><Setter Property="Visibility" Value="Hidden" /></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
+            <Button Style="{StaticResource Btn}" Content="Aperçu" Command="{Binding PreviewCommand}" Padding="8,5" Margin="0,0,5,4" />
+            <Button Style="{StaticResource Btn}" Content="Supprimer…" Command="{Binding DeleteCommand}" Padding="8,5" Margin="0,0,5,4"
                     ToolTip="Envoyer l'élément choisi à la Corbeille, après confirmation (touche Suppr)" />
-            <Button Content="Ajouter à la liste" Command="{Binding AddToBasketCommand}" Padding="8,5" Margin="0,0,5,4"
+            <Button Style="{StaticResource Btn}" Content="Ajouter à la liste" Command="{Binding AddToBasketCommand}" Padding="8,5" Margin="0,0,5,4"
                     ToolTip="Rassembler des éléments de dossiers différents pour les supprimer en une fois. Rien n'est supprimé à cette étape." />
-            <Button Content="Ouvrir" ToolTip="Montrer l'élément dans l'Explorateur de fichiers" Command="{Binding RevealFocusCommand}" Padding="8,5" Margin="0,0,0,4" />
+            <Button Style="{StaticResource Btn}" Content="Ouvrir" ToolTip="Montrer l'élément dans l'Explorateur de fichiers" Command="{Binding RevealFocusCommand}" Padding="8,5" Margin="0,0,0,4" />
         </WrapPanel>
-    </StackPanel>
+        <TextBlock x:Name="Label" Text="{Binding FocusText}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,6" AutomationProperties.AutomationId="FocusText" />
+    </DockPanel>
 </UserControl>

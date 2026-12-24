@@ -57,8 +57,7 @@
                                     <GridViewColumn Header="Date" Width="170" DisplayMemberBinding="{Binding DateText}" />
                                     <GridViewColumn Header="Occupé" Width="120" DisplayMemberBinding="{Binding UsedText}" />
                                     <GridViewColumn Header="Libre" Width="120" DisplayMemberBinding="{Binding FreeText}" />
-                                    <GridViewColumn Header="Fichiers" Width="120" DisplayMemberBinding="{Binding FilesText}" />
-                                    <GridViewColumn Header="" Width="160" DisplayMemberBinding="{Binding Note}" />
+                                    <GridViewColumn Header="Fichiers" Width="280" DisplayMemberBinding="{Binding FilesText}" />
                                 </GridView>
                             </ListView.View>
                         </ListView>

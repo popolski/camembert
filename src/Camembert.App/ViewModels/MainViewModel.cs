@@ -521,7 +521,7 @@ public sealed class MainViewModel : ViewModelBase
         if (Tree is null || _createContentRow is null) return;
         int node = _selectedNode;
         while (node > FileTree.Root && Tree.Parent(node) != Current) node = Tree.Parent(node);
-        var row = node > FileTree.Root ? _createContentRow(node) : null;
+        var row = ContentList.IndexOf(node) >= 0 ? _createContentRow(node) : null;
         if (!Equals(row, ContentList.SelectedRow)) ContentList.Select(row);
     }
 
@@ -537,6 +537,12 @@ public sealed class MainViewModel : ViewModelBase
             if (s.Depth == 1 && s.Node != SunburstControl.NoNode) hues[s.Node] = s.Hue;
 
         var children = tree.ChildrenBySize(node);
+        long hidden = 0;
+        if (node == FileTree.Root && _wholeVolume)
+        {
+            hidden = children.Where(id => NtfsMetafiles.Contains(tree.Name(id))).Sum(tree.Size);
+            children = [.. children.Where(id => !NtfsMetafiles.Contains(tree.Name(id)))];
+        }
         TreeSearch.Sort(tree, children, ContentList.Key, ContentList.Descending);
         _createContentRow = id => new EntryRow(tree, id, total,
             hues.TryGetValue(id, out float hue) ? Palette.Brush(hue, tree.IsDirectory(id)) : Palette.SmallItemBrush, showLocation: false);
@@ -554,7 +560,7 @@ public sealed class MainViewModel : ViewModelBase
         ContentList.Load(tree, children, _createContentRow);
         Crumbs = crumbs;
         CurrentName = node == FileTree.Root ? _rootPath : tree.Name(node);
-        ListHeader = $"{SizeFormat.Count(children.Length)} élément{(children.Length > 1 ? "s" : "")}";
+        ListHeader = $"{SizeFormat.Count(children.Length)} élément{(children.Length > 1 ? "s" : "")}{(hidden > 0 ? $", et {SizeFormat.Format(hidden)} de fichiers internes de Windows" : "")}";
         ShowInfo(SunburstControl.NoNode);
         Raise(nameof(CanGoUp));
         CommandManager.InvalidateRequerySuggested();
@@ -634,7 +640,8 @@ public sealed class MainViewModel : ViewModelBase
         if (Tree is null || GroupIn(folder) is not { } group) return;
         if (folder != Current) Navigate(folder);
         SelectedTab = 0;
-        if (ContentList.Key == SortKey.Size && ContentList.Descending) ContentList.ShowFrom?.Invoke(ContentList.IndexOf(group[0]));
+        int first = group.Select(ContentList.IndexOf).FirstOrDefault(i => i >= 0, -1); // le premier du groupe peut être absent de la liste ($MFT)
+        if (first >= 0 && ContentList.Key == SortKey.Size && ContentList.Descending) ContentList.ShowFrom?.Invoke(first);
     }
 
     string _currentSize = "";
@@ -653,15 +660,16 @@ public sealed class MainViewModel : ViewModelBase
     // Élément « choisi » : le dernier sélectionné par l'utilisateur, dans le diagramme ou dans une des listes.
     // C'est la cible des boutons Aperçu, Supprimer, Ajouter à la liste à supprimer et Ouvrir dans l'Explorateur.
     int _focusNode = SunburstControl.NoNode;
-    string _focusText = "Aucun élément choisi";
+    string _focusText = NothingChosen;
     public bool HasFocus => Tree is not null && _focusNode != SunburstControl.NoNode && !Tree.IsRemoved(_focusNode);
+    const string NothingChosen = "Choisissez un fichier pour le voir, l'ouvrir ou le supprimer.";
     public string FocusText { get => _focusText; private set => Set(ref _focusText, value); }
 
     void SetFocus(int node)
     {
         _focusNode = node;
         Raise(nameof(HasFocus));
-        FocusText = HasFocus ? $"{Tree!.Name(node)} — {SizeFormat.Format(Tree.Size(node))}" : "Aucun élément choisi";
+        FocusText = HasFocus ? $"{Tree!.Name(node)} — {SizeFormat.Format(Tree.Size(node))}" : NothingChosen;
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -876,7 +884,7 @@ public sealed class MainViewModel : ViewModelBase
             var ids = basket.Items.ToArray();
             TreeSearch.Sort(tree, ids, BasketList.Key, BasketList.Descending);
             long total = tree.Size(FileTree.Root);
-            BasketList.Load(tree, ids, id => new EntryRow(tree, id, total, Palette.SmallItemBrush, showLocation: true));
+            BasketList.Load(tree, ids, id => new EntryRow(tree, id, total, color: null, showLocation: true));
             BasketSummary = ids.Length == 0
                 ? "Glissez ici ce qui doit partir à la Corbeille. Rien n'est supprimé avant votre confirmation."
                 : $"Liste à supprimer : {Plural(ids.Length, "élément", "éléments")}, {SizeFormat.Format(basket.TotalSize)}, récupérables une fois la Corbeille vidée.";
@@ -1116,7 +1124,7 @@ public sealed class MainViewModel : ViewModelBase
             });
             if (cancellation.IsCancellationRequested || !ReferenceEquals(tree, Tree)) return;
             long total = tree.Size(FileTree.Root);
-            SearchList.Load(tree, ids, id => new EntryRow(tree, id, total, Palette.SmallItemBrush, showLocation: true));
+            SearchList.Load(tree, ids, id => new EntryRow(tree, id, total, color: null, showLocation: true));
             SearchSummary = $"{SizeFormat.Count(ids.Length)} {(ids.Length > 1 ? "résultats" : "résultat")} en {clock.ElapsedMilliseconds} ms. Double-clic : afficher l'élément dans son dossier.";
         }
         catch (OperationCanceledException)

@@ -20,7 +20,7 @@
             <ProgressBar Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" Maximum="100" Height="6" Margin="0,18,0,12" />
             <TextBlock Text="{Binding ScanCounters}" FontSize="15" />
             <TextBlock Text="{Binding ScanPath}" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis" Margin="0,6,0,20" />
-            <Button Content="Annuler" Command="{Binding CancelCommand}" Padding="18,8" HorizontalAlignment="Left" />
+            <Button Style="{StaticResource Btn}" Content="Annuler" Command="{Binding CancelCommand}" Padding="18,8" HorizontalAlignment="Left" />
         </StackPanel>
 
         <!-- Résultat : fil d'Ariane, diagramme, liste et recherche -->
@@ -43,7 +43,7 @@
                 </DockPanel>
             </Border>
             <DockPanel Margin="12,10,12,6">
-                <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="4,0,0,0"
+                <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="&#xE712;" Foreground="{DynamicResource SecondaryText}" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="4,0,0,0"
                         Click="OnMore" ToolTip="Affichage et outils" AutomationProperties.Name="Affichage et outils">
                     <Button.ContextMenu>
                         <ContextMenu>
@@ -57,9 +57,13 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <TextBox DockPanel.Dock="Right" Width="260" Margin="12,0,0,0" VerticalAlignment="Center"
-                         Text="{Binding SearchName, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="Rechercher par nom" ToolTip="Rechercher un nom dans toute l'analyse" />
+                <Grid DockPanel.Dock="Right" Width="260" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchName, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Rechercher par nom" ToolTip="Rechercher un nom dans toute l'analyse" />
+                    <TextBlock Text="Rechercher un nom" Foreground="{DynamicResource SecondaryText}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
                 <TextBlock DockPanel.Dock="Right" Text="&#xE721;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" />
                 <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalAlignment="Center">
                     <ItemsControl ItemsSource="{Binding Crumbs}">
@@ -199,7 +203,7 @@
                                          AutomationProperties.Name="Taille minimale" ToolTip="Exemples : 500 Mo, 1,5 Go. Un nombre seul est en Mo." />
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="Taille max." VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <DockPanel Grid.Row="2" Grid.Column="3">
-                                    <Button DockPanel.Dock="Right" Content="Effacer" Command="{Binding ClearSearchCommand}" Padding="10,4" Margin="8,0,0,0" ToolTip="Vider tous les critères" />
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Effacer" Command="{Binding ClearSearchCommand}" Padding="10,4" Margin="8,0,0,0" ToolTip="Vider tous les critères" />
                                     <TextBox Text="{Binding SearchMaxSize, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="Taille maximale" ToolTip="Exemples : 500 Mo, 1,5 Go. Un nombre seul est en Mo." />
                                 </DockPanel>
@@ -230,8 +234,8 @@
                                 <TextBlock Text="{Binding Note}" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap" Margin="0,4"
                                            Visibility="{Binding HasNote, Converter={StaticResource Visible}}" AutomationProperties.AutomationId="PreviewNote" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6" Visibility="{Binding HasPages, Converter={StaticResource Visible}}">
-                                    <Button Content="Page précédente" Command="{Binding PreviousPageCommand}" Padding="10,4" />
-                                    <Button Content="Page suivante" Command="{Binding NextPageCommand}" Padding="10,4" Margin="6,0,10,0" />
+                                    <Button Style="{StaticResource Btn}" Content="Page précédente" Command="{Binding PreviousPageCommand}" Padding="10,4" />
+                                    <Button Style="{StaticResource Btn}" Content="Page suivante" Command="{Binding NextPageCommand}" Padding="10,4" Margin="6,0,10,0" />
                                     <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" AutomationProperties.AutomationId="PreviewPage" />
                                 </StackPanel>
                                 <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="900" HorizontalAlignment="Left" Margin="0,6"
@@ -291,7 +295,7 @@
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0" Visibility="{Binding IsPartial, Converter={StaticResource Visible}}">
                     <ProgressBar Width="140" Height="6" VerticalAlignment="Center" Maximum="100"
                                  Value="{Binding ScanPercent, Mode=OneWay}" IsIndeterminate="{Binding ScanIndeterminate}" />
-                    <Button Content="Annuler l'analyse" Command="{Binding CancelCommand}" Padding="10,3" Margin="10,0,0,0" />
+                    <Button Style="{StaticResource Btn}" Content="Annuler l'analyse" Command="{Binding CancelCommand}" Padding="10,3" Margin="10,0,0,0" />
                 </StackPanel>
                 <TextBlock Text="{Binding Footer}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SecondaryText}" TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" AutomationProperties.AutomationId="StatusText" AutomationProperties.HelpText="{Binding Footer}" />

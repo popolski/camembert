@@ -14,6 +14,10 @@
     <SolidColorBrush x:Key="AccentInk" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Warn" Color="#B86200" />
     <SolidColorBrush x:Key="Bad" Color="#C0352B" />
+    <!-- Contrôles de Windows (cases, bascules, progression) : notre accent, pas celui du système. -->
+    <Color x:Key="{x:Static SystemColors.AccentColorDark1Key}">#0A7C9C</Color>
+    <Color x:Key="{x:Static SystemColors.AccentColorDark2Key}">#0A7C9C</Color>
+    <Color x:Key="{x:Static SystemColors.AccentColorDark3Key}">#0A7C9C</Color>
     <LinearGradientBrush x:Key="AccentFill" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#0E8BAE" Offset="0" />
         <GradientStop Color="#086A87" Offset="1" />

@@ -16,8 +16,7 @@ public sealed record AnalysisRow(ScanRecord Record)
     public string DateText => Record.Date.ToString("dd/MM/yyyy HH:mm");
     public string UsedText => SizeFormat.Format(Record.Used);
     public string FreeText => SizeFormat.Format(Record.Free);
-    public string FilesText => SizeFormat.Count(Record.Files);
-    public string Note => Record.IsPartial ? "vue en partie" : "";
+    public string FilesText => SizeFormat.Count(Record.Files) + (Record.IsPartial ? ", vue en partie" : "");
 }
 
 /// <summary>Ce qui a changé d'une analyse à l'autre, disque par disque.</summary>

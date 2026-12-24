@@ -73,11 +73,13 @@ public sealed class DuplicatesViewModel : ViewModelBase
     public int SizeIndex { get => _size; set { if (value >= 0) Set(ref _size, value); } }
 
     List<DuplicateSet> _sets = [];
-    public List<DuplicateSet> Sets { get => _sets; private set { if (Set(ref _sets, value)) Raise(nameof(HasResults)); } }
+    public List<DuplicateSet> Sets { get => _sets; private set { if (Set(ref _sets, value)) { Raise(nameof(HasResults)); Raise(nameof(IsIdle)); } } }
     public bool HasResults => _sets.Count > 0;
 
     bool _isSearching;
-    public bool IsSearching { get => _isSearching; private set { if (Set(ref _isSearching, value)) CommandManager.InvalidateRequerySuggested(); } }
+    public bool IsSearching { get => _isSearching; private set { if (Set(ref _isSearching, value)) { Raise(nameof(IsIdle)); CommandManager.InvalidateRequerySuggested(); } } }
+    /// <summary>Ni recherche en cours, ni résultat à montrer.</summary>
+    public bool IsIdle => !HasResults && !IsSearching;
 
     string _summary = "", _progressText = "", _selectionText = "";
     double _percent;

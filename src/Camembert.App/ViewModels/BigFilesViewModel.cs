@@ -1,4 +1,3 @@
-using Camembert.App.Controls;
 using Camembert.Core.Models;
 using Camembert.Core.Services;
 
@@ -60,7 +59,7 @@ public sealed class BigFilesViewModel(Action<int> choose) : ViewModelBase
             });
             if (running.IsCancellationRequested) return;
             long total = Math.Max(tree.Size(FileTree.Root), 1), sum = ids.Sum(tree.Size);
-            List.Load(tree, ids, id => new EntryRow(tree, id, total, Palette.SmallItemBrush, showLocation: true));
+            List.Load(tree, ids, id => new EntryRow(tree, id, total, color: null, showLocation: true));
             Summary = ids.Length == 0
                 ? "Aucun fichier ne correspond."
                 : $"{SizeFormat.Count(ids.Length)} fichier{(ids.Length > 1 ? "s" : "")}, {SizeFormat.Format(sum)}, soit {EntryRow.Percent(sum, total)} de l'analyse. Double-clic : voir dans Explorer.";

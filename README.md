@@ -67,7 +67,7 @@ Menu à gauche. Changer de page n'arrête pas une analyse en cours.
 | Droits | Administrateur | Aucun |
 | Voit | Tout le volume, quels que soient les droits d'accès | Seulement ce que l'utilisateur peut lire |
 | Liens physiques | Listés sous chaque nom, taille comptée une seule fois | Comptés une fois par nom |
-| Fichiers système NTFS (`$MFT`…) | Visibles à la racine | Invisibles |
+| Fichiers système NTFS (`$MFT`…) | Comptés ; total indiqué à la racine | Invisibles |
 
 Sur l'accueil, « Analyser » lance l'analyse rapide d'un disque NTFS ; « sans droits administrateur » lance l'autre.
 « Choisir un dossier… » utilise toujours l'analyse standard.

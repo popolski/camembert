@@ -8,13 +8,15 @@ using Camembert.Core.Services;
 namespace Camembert.App.ViewModels;
 
 /// <summary>Ligne de liste. Les textes sont calculés à la demande : seules les lignes visibles coûtent quelque chose.</summary>
-public sealed class EntryRow(FileTree tree, int id, long total, Brush color, bool showLocation)
+/// <param name="color">Teinte de l'élément dans le dessin ; null : pas de pastille.</param>
+public sealed class EntryRow(FileTree tree, int id, long total, Brush? color, bool showLocation)
 {
     public int Id => id;
     public bool IsDirectory => tree.IsDirectory(id);
     public string Name => tree.Name(id) + (tree.IsInaccessible(id) ? " (inaccessible)" : "");
     public string Glyph => IsDirectory ? "" : "";
-    public Brush Color => color;
+    public Brush? Color => color;
+    public Visibility ColorVisibility => color is null ? Visibility.Collapsed : Visibility.Visible;
     public string SizeText => SizeFormat.Format(tree.Size(id));
     public string PercentText => Percent(tree.Size(id), total);
     public string TypeText => FileTypes.Describe(tree.Name(id), IsDirectory);

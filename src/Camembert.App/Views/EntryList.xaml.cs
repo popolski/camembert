@@ -31,8 +31,14 @@ public partial class EntryList : UserControl
         List.ScrollIntoView(List.Items[index]);
     }
 
-    /// <summary>Largeur de la colonne « Nom », plus grande quand la liste occupe toute la page.</summary>
-    public double NameWidth { get => NameColumn.Width; set => NameColumn.Width = value; }
+    /// <summary>La colonne « Nom » prend toute la place que les autres laissent.</summary>
+    public bool Fill
+    {
+        set
+        {
+            if (value) SizeChanged += (_, e) => NameColumn.Width = Math.Max(e.NewSize.Width - ((GridView)List.View).Columns.Skip(1).Sum(c => c.Width) - 28, 80);
+        }
+    }
 
     /// <summary>Liste réduite au nom et à la taille, à côté du dessin.</summary>
     public bool Simple
@@ -42,7 +48,7 @@ public partial class EntryList : UserControl
             if (!value) return;
             var columns = ((GridView)List.View).Columns;
             while (columns.Count > 2) columns.RemoveAt(2);
-            SizeChanged += (_, e) => NameColumn.Width = Math.Max(e.NewSize.Width - 88 - 28, 80);
+            Fill = true;
         }
     }
 

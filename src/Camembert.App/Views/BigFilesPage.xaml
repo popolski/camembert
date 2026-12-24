@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:Camembert.App.Views"
              xmlns:controls="clr-namespace:Camembert.App.Controls">
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible" /></UserControl.Resources>
-    <DockPanel Margin="36,26,36,12">
+    <DockPanel Margin="36,26,36,12" MaxWidth="1100">
         <TextBlock DockPanel.Dock="Top" Text="Gros fichiers" Style="{StaticResource H1}" />
         <TextBlock DockPanel.Dock="Top" Text="Les fichiers les plus lourds de tout le disque, où qu'ils soient." Style="{StaticResource Small}" Margin="0,2,0,18" />
         <Grid>
@@ -17,8 +17,12 @@
                     <ComboBox Width="150" Margin="0,0,0,8" ItemsSource="{Binding AgeChoices}" SelectedIndex="{Binding AgeIndex}" AutomationProperties.Name="Pas modifié depuis" />
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding BigFiles.Summary}" Style="{StaticResource Small}" Margin="2,4,0,10" AutomationProperties.AutomationId="BigFilesSummary" />
-                <views:FileActions DockPanel.Dock="Bottom" Margin="2,10,0,0" />
-                <views:EntryList DataContext="{Binding BigFiles.List}" NameWidth="560" />
+                <Border Style="{StaticResource CardBox}" Padding="10">
+                    <DockPanel>
+                        <views:FileActions DockPanel.Dock="Bottom" Margin="8,10,8,0" Wide="True" />
+                        <views:EntryList DataContext="{Binding BigFiles.List}" Fill="True" />
+                    </DockPanel>
+                </Border>
             </DockPanel>
         </Grid>
     </DockPanel>
