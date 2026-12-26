@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Media;
+using Camembert.Core.Services;
 using SkiaSharp;
 
 namespace Camembert.App.Controls;
@@ -13,13 +15,27 @@ public static class Palette
     {
         float lightness = Math.Min(49 + depth * 5, 74);
         if (hue < 0 || isGroup) return SKColor.FromHsl(220, 9, 46);
-        return SKColor.FromHsl(hue * 360, isDirectory ? 58 : 40, lightness);
+        return SKColor.FromHsl(hue * 360, isDirectory ? 63 : 43, lightness);
     }
 
     /// <summary>Petits éléments regroupés : la teinte de leur dossier, en sourdine, pour que le regard aille aux gros.</summary>
     public static SKColor GroupColor(float hue) => hue < 0 ? SKColor.FromHsl(220, 9, 50).WithAlpha(70) : SKColor.FromHsl(hue * 360, 45, 55).WithAlpha(75);
 
     public static Brush Brush(float hue, bool isDirectory) => Frozen(Color(hue, 1, isDirectory));
+
+    /// <summary>Segment du petit camembert d'un disque.</summary>
+    public static Brush Brush(SunburstSegment s) => Frozen(s.Node < 0 ? GroupColor(s.Hue) : Color(s.Hue, s.Depth, true));
+
+    static readonly Dictionary<float, Brush> Tiles = [];
+    /// <summary>Fond dégradé d'une pastille, lisible dans les deux thèmes sous un symbole blanc.</summary>
+    public static Brush Tile(float hue)
+    {
+        if (Tiles.TryGetValue(hue, out var known)) return known;
+        SKColor Tone(float lightness) => hue < 0 ? SKColor.FromHsl(218, 17, lightness) : SKColor.FromHsl(hue * 360, 68, lightness);
+        var brush = new LinearGradientBrush(ToColor(Tone(62)), ToColor(Tone(48)), new Point(0, 0), new Point(0.6, 1));
+        brush.Freeze();
+        return Tiles[hue] = brush;
+    }
 
     /// <summary>Nombre de types de fichiers qui reçoivent une couleur propre ; les suivants sont gris.</summary>
     public const int TypeColors = 16;
@@ -32,8 +48,10 @@ public static class Palette
 
     static Brush Frozen(SKColor c)
     {
-        var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(c.Red, c.Green, c.Blue));
+        var brush = new SolidColorBrush(ToColor(c));
         brush.Freeze();
         return brush;
     }
+
+    static Color ToColor(SKColor c) => System.Windows.Media.Color.FromArgb(c.Alpha, c.Red, c.Green, c.Blue);
 }

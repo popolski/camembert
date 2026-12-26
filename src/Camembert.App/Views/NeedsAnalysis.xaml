@@ -5,7 +5,7 @@
              xmlns:controls="clr-namespace:Camembert.App.Controls">
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible" /></UserControl.Resources>
     <!-- DataContext : MainViewModel. Remplace le contenu des pages qui travaillent sur une analyse terminée. -->
-    <Border Style="{StaticResource CardBox}" Padding="28" VerticalAlignment="Top">
+    <controls:Card Style="{StaticResource CardBox}" Padding="28" VerticalAlignment="Top">
         <Grid>
             <StackPanel Visibility="{Binding IsAnalyzing, Converter={StaticResource Visible}}">
                 <TextBlock Text="{Binding ScanTitle}" Style="{StaticResource H2}" />
@@ -27,5 +27,5 @@
                 </ItemsControl>
             </StackPanel>
         </Grid>
-    </Border>
+    </controls:Card>
 </UserControl>

@@ -17,12 +17,12 @@
                     <ComboBox Width="150" Margin="0,0,0,8" ItemsSource="{Binding AgeChoices}" SelectedIndex="{Binding AgeIndex}" AutomationProperties.Name="Pas modifié depuis" />
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding BigFiles.Summary}" Style="{StaticResource Small}" Margin="2,4,0,10" AutomationProperties.AutomationId="BigFilesSummary" />
-                <Border Style="{StaticResource CardBox}" Padding="10">
+                <controls:Card Style="{StaticResource CardBox}" Padding="10">
                     <DockPanel>
                         <views:FileActions DockPanel.Dock="Bottom" Margin="8,10,8,0" Wide="True" />
                         <views:EntryList DataContext="{Binding BigFiles.List}" Fill="True" />
                     </DockPanel>
-                </Border>
+                </controls:Card>
             </DockPanel>
         </Grid>
     </DockPanel>

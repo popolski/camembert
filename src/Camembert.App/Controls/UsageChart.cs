@@ -39,7 +39,7 @@ public sealed class UsageChart : FrameworkElement
         g.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); // toute la surface réagit au survol
         if (Records is not { Count: > 0 } records || Capacity <= 0 || ActualWidth < 200) return;
         Brush Theme(string key) => (Brush)FindResource(key);
-        Brush ink = Theme("Ink"), muted = Theme("SecondaryText"), accent = Theme("Accent"), grid = Theme("Track"), card = Theme("Card");
+        Brush ink = Theme("Ink"), muted = Theme("SecondaryText"), accent = Theme("Accent"), grid = Theme("Track"), card = Theme("Canvas");
         double scale = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         FormattedText Text(string s, Brush brush, double size = 12) =>
             new(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, scale);

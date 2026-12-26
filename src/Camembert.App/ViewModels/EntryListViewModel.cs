@@ -2,13 +2,14 @@ using System.Collections;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Camembert.App.Controls;
 using Camembert.Core.Models;
 using Camembert.Core.Services;
 
 namespace Camembert.App.ViewModels;
 
 /// <summary>Ligne de liste. Les textes sont calculés à la demande : seules les lignes visibles coûtent quelque chose.</summary>
-/// <param name="color">Teinte de l'élément dans le dessin ; null : pas de pastille.</param>
+/// <param name="color">Teinte de l'élément dans le dessin ; null : la ligne porte une pastille selon le type de fichier.</param>
 public sealed class EntryRow(FileTree tree, int id, long total, Brush? color, bool showLocation)
 {
     public int Id => id;
@@ -17,6 +18,9 @@ public sealed class EntryRow(FileTree tree, int id, long total, Brush? color, bo
     public string Glyph => IsDirectory ? "" : "";
     public Brush? Color => color;
     public Visibility ColorVisibility => color is null ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility TileVisibility => color is null ? Visibility.Visible : Visibility.Collapsed;
+    public TileIcon Icon => TileIcon.Of(tree.Name(id), IsDirectory);
+    public Brush Tile => Palette.Tile(Icon.Hue);
     public string SizeText => SizeFormat.Format(tree.Size(id));
     public string PercentText => Percent(tree.Size(id), total);
     public string TypeText => FileTypes.Describe(tree.Name(id), IsDirectory);

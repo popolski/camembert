@@ -4,9 +4,21 @@
     <SolidColorBrush x:Key="SecondaryText" Color="#4F6075" />
     <SolidColorBrush x:Key="WarningText" Color="#8F4B00" />
     <SolidColorBrush x:Key="PanelBorder" Color="#D3DCE7" />
-    <SolidColorBrush x:Key="Canvas" Color="#F3F6FA" />
-    <SolidColorBrush x:Key="Sidebar" Color="#E8EEF5" />
+    <SolidColorBrush x:Key="Canvas" Color="#F5F7FC" />
+    <!-- Lueur au bas de la fenêtre ; éteinte en haut, où la barre de titre a la couleur unie « Canvas ». -->
+    <RadialGradientBrush x:Key="Glow" Center="0.62,1.25" GradientOrigin="0.62,1.25" RadiusX="1.05" RadiusY="1.15">
+        <GradientStop Color="#D0BCC6FF" Offset="0" />
+        <GradientStop Color="#66D2E2FF" Offset="0.55" />
+        <GradientStop Color="#00F5F7FC" Offset="1" />
+    </RadialGradientBrush>
     <SolidColorBrush x:Key="Card" Color="#FFFFFF" />
+    <LinearGradientBrush x:Key="CardEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E9EDF5" Offset="0" />
+        <GradientStop Color="#D5DDEA" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="CardShadow" Color="#02000000" />
+    <SolidColorBrush x:Key="NavPlate" Color="#1A0A7C9C" />
+    <CornerRadius x:Key="ControlCornerRadius">9</CornerRadius>
     <SolidColorBrush x:Key="Hover" Color="#0F0C1322" />
     <SolidColorBrush x:Key="Track" Color="#1A0C1322" />
     <SolidColorBrush x:Key="Ink" Color="#0F1B2D" />

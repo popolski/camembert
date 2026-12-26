@@ -11,7 +11,7 @@
             <views:NeedsAnalysis Visibility="{Binding NeedsAnalysis, Converter={StaticResource Visible}}" />
             <DockPanel Visibility="{Binding HasFinalTree, Converter={StaticResource Visible}}">
                 <!-- Avant la recherche, ou sans résultat : une carte ; ensuite, une barre au-dessus des résultats. -->
-                <Border DockPanel.Dock="Top" Style="{StaticResource CardBox}" Padding="28" DataContext="{Binding Duplicates}" Visibility="{Binding IsIdle, Converter={StaticResource Visible}}">
+                <controls:Card DockPanel.Dock="Top" Style="{StaticResource CardBox}" Padding="28" DataContext="{Binding Duplicates}" Visibility="{Binding IsIdle, Converter={StaticResource Visible}}">
                     <StackPanel>
                         <TextBlock Text="Quels fichiers comparer ?" Style="{StaticResource H2}" />
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Small}" Margin="0,4,0,16" AutomationProperties.AutomationId="DuplicatesSummary" />
@@ -20,7 +20,7 @@
                             <Button Style="{StaticResource Primary}" Content="Chercher les doublons" Command="{Binding SearchCommand}" Margin="10,0,0,0" />
                         </StackPanel>
                     </StackPanel>
-                </Border>
+                </controls:Card>
                 <DockPanel DockPanel.Dock="Top" DataContext="{Binding Duplicates}" LastChildFill="False" Visibility="{Binding HasResults, Converter={StaticResource Visible}}">
                     <ComboBox Width="150" ItemsSource="{Binding SizeChoices}" SelectedIndex="{Binding SizeIndex}" AutomationProperties.Name="Taille" />
                     <Button Style="{StaticResource Primary}" Content="Chercher les doublons" Command="{Binding SearchCommand}" Margin="10,0,0,0" />
@@ -30,20 +30,20 @@
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding Duplicates.Summary}" Style="{StaticResource Small}" Margin="2,12,0,10" AutomationProperties.AutomationId="DuplicatesSummary"
                            Visibility="{Binding Duplicates.HasResults, Converter={StaticResource Visible}}" />
-                <Border DockPanel.Dock="Top" Style="{StaticResource CardBox}" Padding="28" DataContext="{Binding Duplicates}" Visibility="{Binding IsSearching, Converter={StaticResource Visible}}">
+                <controls:Card DockPanel.Dock="Top" Style="{StaticResource CardBox}" Padding="28" DataContext="{Binding Duplicates}" Visibility="{Binding IsSearching, Converter={StaticResource Visible}}">
                 <StackPanel>
                     <TextBlock Text="Comparaison en cours…" Style="{StaticResource H2}" Margin="0,0,0,16" />
                     <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="6" />
                     <TextBlock Text="{Binding ProgressText}" Style="{StaticResource Small}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="2,8,0,12" />
                     <Button Style="{StaticResource Btn}" Content="Arrêter" Command="{Binding CancelCommand}" HorizontalAlignment="Left" />
                 </StackPanel>
-                </Border>
+                </controls:Card>
                 <DockPanel DockPanel.Dock="Bottom" DataContext="{Binding Duplicates}" Margin="0,10,0,0" Visibility="{Binding HasResults, Converter={StaticResource Visible}}">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Supprimer les copies cochées…" Command="{Binding DeleteCommand}"
                             ToolTip="Envoyer les copies cochées à la Corbeille, après confirmation" />
                     <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Strong}" VerticalAlignment="Center" AutomationProperties.AutomationId="DuplicatesSelection" />
                 </DockPanel>
-                <ListBox ItemsSource="{Binding Duplicates.Sets}" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" Focusable="False"
+                <ListBox ItemsSource="{Binding Duplicates.Sets}" Margin="-14,0" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" Focusable="False"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
@@ -53,7 +53,7 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBox}" Padding="18,12" Margin="0,0,0,10">
+                            <controls:Card Style="{StaticResource CardBox}" Padding="18,12" Margin="14,2,14,10">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,6">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding WastedText}" Style="{StaticResource Strong}" />
@@ -67,6 +67,7 @@
                                                             Command="{Binding DataContext.RevealCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding ModifiedText}" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="16,0,8,0" />
                                                     <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Path}">
+                                                        <CheckBox.Resources><CornerRadius x:Key="ControlCornerRadius">5</CornerRadius></CheckBox.Resources>
                                                         <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
                                                     </CheckBox>
                                                 </DockPanel>
@@ -74,7 +75,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
-                            </Border>
+                            </controls:Card>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

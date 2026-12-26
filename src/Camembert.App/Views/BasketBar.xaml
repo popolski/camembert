@@ -4,8 +4,20 @@
              xmlns:views="clr-namespace:Camembert.App.Views">
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible" /></UserControl.Resources>
     <!-- DataContext : MainViewModel. Zone de dépôt : rassemble ce qui doit partir, puis tout part en une fois après confirmation. -->
-    <Grid Margin="16,4,16,12" Background="Transparent" AllowDrop="True" DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
-        <Rectangle x:Name="Plate" RadiusX="12" RadiusY="12" StrokeThickness="1.5" StrokeDashArray="5 4" Stroke="{DynamicResource SecondaryText}" Fill="{DynamicResource Hover}" Opacity="0.55" />
+    <Grid Background="Transparent" AllowDrop="True" DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Margin" Value="36,4,36,14" />
+                <Setter Property="MaxWidth" Value="1100" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Page}" Value="Explore">
+                        <Setter Property="Margin" Value="16,4,16,12" />
+                        <Setter Property="MaxWidth" Value="Infinity" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
+        <Rectangle x:Name="Plate" RadiusX="16" RadiusY="16" StrokeThickness="1.2" StrokeDashArray="5 5" Stroke="{DynamicResource SecondaryText}" Fill="{DynamicResource Hover}" Opacity="0.55" />
         <!-- Pendant un glisser : invite, ou cadenas et raison si rien de ce qui est tenu ne peut partir. -->
         <StackPanel x:Name="Invite" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
             <TextBlock x:Name="InviteIcon" Style="{StaticResource Icon}" Margin="0,0,12,0" />

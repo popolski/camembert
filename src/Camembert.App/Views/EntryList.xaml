@@ -32,7 +32,10 @@
                         <DataTemplate>
                             <DockPanel ToolTip="{Binding Path}">
                                 <Ellipse Width="11" Height="11" Fill="{Binding Color}" Visibility="{Binding ColorVisibility}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="8,0" />
+                                <TextBlock Text="{Binding Glyph}" Visibility="{Binding ColorVisibility}" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource SecondaryText}" VerticalAlignment="Center" Margin="8,0" />
+                                <Border Style="{StaticResource Tile}" Width="28" Height="28" CornerRadius="8" Background="{Binding Tile}" Visibility="{Binding TileVisibility}" Margin="0,2,12,2">
+                                    <TextBlock Text="{Binding Icon.Glyph}" Style="{StaticResource TileGlyph}" FontSize="14" />
+                                </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Location}" Visibility="{Binding LocationVisibility}" Foreground="{DynamicResource SecondaryText}" FontSize="11" TextTrimming="CharacterEllipsis" />

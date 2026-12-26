@@ -11,6 +11,7 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Choisir un dossier…" Command="{Binding ChooseFolderCommand}" VerticalAlignment="Center" />
                 <StackPanel>
                     <TextBlock Text="Vos disques" Style="{StaticResource H1}" />
+                    <TextBlock Text="{Binding Home.Summary}" Style="{StaticResource Small}" Margin="0,2,0,0" />
                     <TextBlock Text="{Binding HomeMessage}" Style="{StaticResource Small}" Foreground="{DynamicResource WarningText}" AutomationProperties.AutomationId="HomeMessage" />
                 </StackPanel>
             </DockPanel>
@@ -19,13 +20,13 @@
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel SizeChanged="FillRow" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource CardBox}" Margin="0,0,14,14">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <Grid Width="104" Height="104">
-                                        <controls:DiskRing Value="{Binding UsedPercent, Mode=OneWay}" Stroke="{Binding Brush}" Track="{DynamicResource Track}"
+                        <controls:Card Style="{StaticResource CardBox}" Margin="0,0,14,14">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                                    <Grid Width="138" Height="138">
+                                        <controls:DiskRing Value="{Binding UsedPercent, Mode=OneWay}" Segments="{Binding Segments, Mode=OneWay}" Stroke="{Binding Brush}" Track="{DynamicResource Track}"
                                                            Animated="{Binding DataContext.AnimationsEnabled, RelativeSource={RelativeSource AncestorType=Window}}" />
-                                        <TextBlock Text="{Binding PercentText}" Style="{StaticResource H2}" FontSize="21" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding PercentText}" Style="{StaticResource H2}" Foreground="{Binding PercentBrush}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
                                     <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource Small}" />
@@ -33,8 +34,20 @@
                                         <TextBlock Text="{Binding CapacityText}" Style="{StaticResource Small}" />
                                     </StackPanel>
                                 </StackPanel>
-                                <TextBlock Text="{Binding LastText}" Style="{StaticResource Small}" Margin="0,16,0,12" />
-                                <StackPanel Orientation="Horizontal">
+                                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Shares}" Margin="0,18,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,3">
+                                                <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource Small}" Margin="12,0,0,0" />
+                                                <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock DockPanel.Dock="Top" Text="Une première analyse montrera ici les dossiers qui prennent le plus de place." Style="{StaticResource Small}"
+                                           Visibility="{Binding IsUnknown, Converter={StaticResource Visible}}" />
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                                     <Button Style="{StaticResource Primary}" Content="Analyser" CommandParameter="{Binding Root}"
                                             Command="{Binding DataContext.ScanCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             AutomationProperties.Name="{Binding Title}" ToolTip="Analyse tout le disque. Windows peut demander les droits d'administrateur." />
@@ -43,8 +56,9 @@
                                             Visibility="{Binding IsNtfs, Converter={StaticResource Visible}}"
                                             ToolTip="Les dossiers interdits à votre compte ne seront pas comptés." />
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding LastText}" Style="{StaticResource Small}" Margin="0,14,0,12" />
+                            </DockPanel>
+                        </controls:Card>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -55,9 +69,9 @@
             <ItemsControl ItemsSource="{Binding Home.Alerts}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource CardBox}" Padding="18,12" Margin="0,0,0,10">
+                        <controls:Card Style="{StaticResource CardBox}" Padding="18,12" Margin="0,0,0,10">
                             <DockPanel>
-                                <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                <Border Style="{StaticResource Tile}" Background="{Binding Tile}" Margin="0,0,16,0"><TextBlock Text="{Binding Icon.Glyph}" Style="{StaticResource TileGlyph}" /></Border>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" MinWidth="110" VerticalAlignment="Center" Margin="16,0,0,0"
                                         Content="{Binding ActionLabel}" Command="{Binding Command}" AutomationProperties.Name="{Binding ActionName}" />
                                 <StackPanel VerticalAlignment="Center">
@@ -65,7 +79,7 @@
                                     <TextBlock Text="{Binding Detail}" Style="{StaticResource Small}" />
                                 </StackPanel>
                             </DockPanel>
-                        </Border>
+                        </controls:Card>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

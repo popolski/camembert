@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using Camembert.App.Controls;
 using Camembert.Core.Services;
 using Camembert.Windows.Shell;
 using Serilog;
@@ -16,6 +18,8 @@ public sealed class CleanupCard : ViewModelBase
     public required string Description { get; init; }
     public required long Size { get; init; }
     public string SizeText => SizeFormat.Format(Size);
+    public required TileIcon Icon { get; init; }
+    public Brush Tile => Palette.Tile(Icon.Hue);
     /// <summary>Texte du bouton ; vide pour une simple information.</summary>
     public string ActionLabel { get; init; } = "";
     public ICommand? Command { get; init; }
@@ -87,16 +91,24 @@ public sealed class CleanupViewModel : ViewModelBase
             var items = CleanupCatalog.FindItems(category, now, cancellation);
             long size = items.Sum(i => i.Size);
             if (size < Small) continue;
+            TileIcon icon = category.Id switch
+            {
+                "temp" => new("\uE823", 0.74f),
+                "browsers" => new("\uE774", 0.59f),
+                "dumps" => new("\uEBE8", 0.99f),
+                "dev" => new("\uE943", 0.43f),
+                _ => new("\uE770", 0.52f),
+            };
             // La vue passe la carte elle-même en paramètre de commande, pour y afficher l'avancement.
             cards.Add(category.ByWindows is null
                 ? new CleanupCard
                 {
-                    Kind = CleanupKind.Cleanable, Name = category.Name, Description = category.Description, Size = size, ActionLabel = "Mettre à la Corbeille…",
+                    Kind = CleanupKind.Cleanable, Icon = icon, Name = category.Name, Description = category.Description, Size = size, ActionLabel = "Mettre à la Corbeille…",
                     Command = new RelayCommand(card => _ = CleanAsync(category, (CleanupCard)card!), () => !_busy),
                 }
                 : new CleanupCard
                 {
-                    Name = category.Name, Description = category.Description + " Camembert n'y supprime rien : " + category.ByWindows + ".",
+                    Icon = icon, Name = category.Name, Description = category.Description + " Camembert n'y supprime rien : " + category.ByWindows + ".",
                     Size = size, ActionLabel = "Ouvrir Stockage", Command = new RelayCommand(_ => OpenStorage()),
                 });
         }
@@ -105,7 +117,7 @@ public sealed class CleanupViewModel : ViewModelBase
         if (binCount > 0)
             cards.Add(new CleanupCard
             {
-                Kind = CleanupKind.RecycleBin, Name = "Corbeille", Size = binSize, ActionLabel = "Vider la Corbeille…",
+                Kind = CleanupKind.RecycleBin, Icon = new("\uE74D", 0.92f), Name = "Corbeille", Size = binSize, ActionLabel = "Vider la Corbeille…",
                 Description = $"{binCount} élément(s), sur tous les disques. C'est là que vont les éléments mis à la Corbeille par Camembert. La vider est définitif : c'est la seule action irréversible de l'application.",
                 Command = new RelayCommand(self => _ = EmptyBinAsync((CleanupCard)self!), () => !_busy),
             });
@@ -115,7 +127,7 @@ public sealed class CleanupViewModel : ViewModelBase
         if (downloadsSize >= Large)
             cards.Add(new CleanupCard
             {
-                Name = "Téléchargements", Size = downloadsSize, ActionLabel = "Analyser",
+                Icon = new("\uE896", 0.08f), Name = "Téléchargements", Size = downloadsSize, ActionLabel = "Analyser",
                 Description = "À trier vous-même : installeurs et archives déjà utilisés s'y accumulent. « Analyser » l'ouvre dans le diagramme.",
                 Command = new RelayCommand(_ => _analyze(downloads)),
             });
@@ -125,7 +137,7 @@ public sealed class CleanupViewModel : ViewModelBase
         if (hiberfil >= Large)
             cards.Add(new CleanupCard
             {
-                Name = "hiberfil.sys", Size = hiberfil,
+                Icon = new("\uE708", 0.68f), Name = "hiberfil.sys", Size = hiberfil,
                 Description = "Fichier de la mise en veille prolongée. Il disparaît si vous désactivez celle-ci avec la commande « powercfg /h off » (en administrateur) ; Camembert n'y touche pas.",
             });
         var windowsOld = new DirectoryInfo(Path.Combine(system, "Windows.old"));
@@ -133,7 +145,7 @@ public sealed class CleanupViewModel : ViewModelBase
         if (windowsOldSize >= Large)
             cards.Add(new CleanupCard
             {
-                Name = "Windows.old", Size = windowsOldSize, ActionLabel = "Ouvrir Stockage", Command = new RelayCommand(_ => OpenStorage()),
+                Icon = new("\uE81C", 0.52f), Name = "Windows.old", Size = windowsOldSize, ActionLabel = "Ouvrir Stockage", Command = new RelayCommand(_ => OpenStorage()),
                 Description = "Ancienne installation de Windows (taille minimale : une partie n'est pas lisible). À supprimer par Paramètres Windows › Système › Stockage › Recommandations de nettoyage ; Camembert n'y touche pas.",
             });
 

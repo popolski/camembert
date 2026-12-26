@@ -13,40 +13,38 @@
         <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
     </Window.InputBindings>
 
-    <Grid>
+    <Grid Background="{DynamicResource Glow}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="216" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="14,22,14,14">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,26">
-                    <Image Source="/camembert.ico" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="Camembert" Style="{StaticResource H2}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-                <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Content="Réglages" Tag="&#xE713;"
-                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Settings}" />
-                <StackPanel>
-                    <RadioButton Style="{StaticResource Nav}" Content="Accueil" Tag="&#xE80F;"
-                                 IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Home}" />
-                    <RadioButton Style="{StaticResource Nav}" Content="Explorer" Tag="&#xEB05;"
-                                 IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Explore}" />
-                    <RadioButton Style="{StaticResource Nav}" Content="Nettoyage" Tag="&#xE74D;"
-                                 IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Cleanup}" />
-                    <RadioButton Style="{StaticResource Nav}" Content="Gros fichiers" Tag="&#xE8A5;"
-                                 IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=BigFiles}" />
-                    <RadioButton Style="{StaticResource Nav}" Content="Doublons" Tag="&#xE8C8;"
-                                 IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Duplicates}" />
-                    <RadioButton Style="{StaticResource Nav}" Content="Évolution" Tag="&#xE9D2;"
-                                 IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Evolution}" />
-                </StackPanel>
-            </DockPanel>
-        </Border>
+        <DockPanel Margin="14,22,14,14">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,26">
+                <Image Source="/camembert.ico" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="Camembert" Style="{StaticResource H2}" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <RadioButton DockPanel.Dock="Bottom" Style="{StaticResource Nav}" Content="Réglages" Tag="&#xE713;"
+                         IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Settings}" />
+            <StackPanel>
+                <RadioButton Style="{StaticResource Nav}" Content="Accueil" Tag="&#xE80F;"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Home}" />
+                <RadioButton Style="{StaticResource Nav}" Content="Explorer" Tag="&#xEB05;"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Explore}" />
+                <RadioButton Style="{StaticResource Nav}" Content="Nettoyage" Tag="&#xE74D;"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Cleanup}" />
+                <RadioButton Style="{StaticResource Nav}" Content="Gros fichiers" Tag="&#xE8A5;"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=BigFiles}" />
+                <RadioButton Style="{StaticResource Nav}" Content="Doublons" Tag="&#xE8C8;"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Duplicates}" />
+                <RadioButton Style="{StaticResource Nav}" Content="Évolution" Tag="&#xE9D2;"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Evolution}" />
+            </StackPanel>
+        </DockPanel>
 
         <DockPanel Grid.Column="1">
             <views:BasketBar DockPanel.Dock="Bottom" Visibility="{Binding ShowsBasket, Converter={StaticResource Visible}}" />
-            <Grid>
+            <Grid x:Name="Pages">
                 <views:HomePage Visibility="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Home}" />
                 <views:ExplorePage Visibility="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Explore}" />
                 <views:BigFilesPage Visibility="{Binding Page, Converter={StaticResource Is}, ConverterParameter=BigFiles}" />

@@ -40,7 +40,8 @@ Tous à côté de `Camembert.exe`, rien dans le registre :
 
 Menu à gauche. Changer de page n'arrête pas une analyse en cours.
 
-- **Accueil** : un anneau par disque, date de sa dernière analyse, et liste « À traiter ».
+- **Accueil** : un petit camembert par disque (dossiers de la dernière analyse, aux couleurs d'Explorer), ses trois plus gros
+  dossiers, date de cette analyse, et liste « À traiter ».
 - **Explorer** : le diagramme et la liste d'une analyse (voir « Utilisation »).
 - **Nettoyage** : ce qui peut être nettoyé (voir « Nettoyage recommandé »).
 - **Gros fichiers** : les plus gros fichiers de toute l'analyse, filtrés par taille, type et ancienneté.

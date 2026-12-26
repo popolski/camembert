@@ -16,14 +16,14 @@
                 </StackPanel>
             </DockPanel>
             <StackPanel Visibility="{Binding HasHistory, Converter={StaticResource Visible}}">
-                <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                <controls:Card Style="{StaticResource CardBox}" Margin="0,0,0,14">
                     <StackPanel>
                         <TextBlock Text="Espace occupé" Style="{StaticResource Strong}" />
                         <controls:UsageChart Height="230" Records="{Binding Records}" Capacity="{Binding Capacity}" Margin="0,6,0,6" AutomationProperties.Name="Espace occupé au fil des analyses" />
                         <TextBlock Text="{Binding Forecast}" Style="{StaticResource Small}" AutomationProperties.AutomationId="Forecast" />
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                </controls:Card>
+                <controls:Card Style="{StaticResource CardBox}" Margin="0,0,0,14">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding CanCompare, Converter={StaticResource Visible}}">
@@ -47,8 +47,8 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CardBox}">
+                </controls:Card>
+                <controls:Card Style="{StaticResource CardBox}">
                     <StackPanel>
                         <TextBlock Text="Analyses" Style="{StaticResource Strong}" Margin="0,0,0,6" />
                         <ListView ItemsSource="{Binding Analyses}" MaxHeight="260" SelectionMode="Single">
@@ -62,12 +62,12 @@
                             </ListView.View>
                         </ListView>
                     </StackPanel>
-                </Border>
+                </controls:Card>
             </StackPanel>
-            <Border Padding="28">
-                <Border.Style><Style TargetType="Border" BasedOn="{StaticResource CardBox}"><Style.Triggers><DataTrigger Binding="{Binding HasHistory}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
+            <controls:Card Padding="28">
+                <controls:Card.Style><Style TargetType="controls:Card" BasedOn="{StaticResource CardBox}"><Style.Triggers><DataTrigger Binding="{Binding HasHistory}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></controls:Card.Style>
                 <TextBlock Text="Pas encore de mesure. Analysez un disque depuis l'accueil : il apparaîtra ici." Style="{StaticResource Small}" />
-            </Border>
+            </controls:Card>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

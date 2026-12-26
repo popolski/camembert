@@ -1,22 +1,26 @@
 <UserControl x:Class="Camembert.App.Views.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Camembert.App.Controls">
     <!-- DataContext : MainViewModel. Chaque changement s'applique et s'enregistre aussitôt. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="36,26,36,30" MaxWidth="1100">
             <TextBlock Text="Réglages" Style="{StaticResource H1}" Margin="0,0,0,22" />
-            <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
+            <controls:Card Style="{StaticResource CardBox}" Margin="0,0,0,10">
                 <DockPanel>
                     <ComboBox DockPanel.Dock="Right" Width="180" VerticalAlignment="Center" ItemsSource="{Binding ThemeChoices}" SelectedIndex="{Binding ThemeIndex}" AutomationProperties.Name="Thème" />
                     <TextBlock Text="Thème" Style="{StaticResource Strong}" VerticalAlignment="Center" />
                 </DockPanel>
-            </Border>
-            <Border Style="{StaticResource CardBox}" Margin="0,0,0,10">
+            </controls:Card>
+            <controls:Card Style="{StaticResource CardBox}" Margin="0,0,0,10">
                 <StackPanel>
-                    <CheckBox Content="Animations" IsChecked="{Binding AnimationsEnabled}" />
+                    <CheckBox Content="Animations" IsChecked="{Binding AnimationsEnabled}">
+                        <!-- Sinon l'arrondi des autres contrôles en ferait un bouton radio. -->
+                        <CheckBox.Resources><CornerRadius x:Key="ControlCornerRadius">5</CornerRadius></CheckBox.Resources>
+                    </CheckBox>
                     <TextBlock Text="Elles restent coupées si l'option « Effets d'animation » de Windows est désactivée." Style="{StaticResource Small}" Margin="28,2,0,0" />
                 </StackPanel>
-            </Border>
+            </controls:Card>
             <TextBlock Text="{Binding SettingsLocation}" Style="{StaticResource Small}" Margin="4,12,0,0" AutomationProperties.AutomationId="SettingsLocation" />
             <TextBlock Text="{Binding SettingsWarning}" Style="{StaticResource Small}" Foreground="{DynamicResource WarningText}" Margin="4,6,0,0" AutomationProperties.AutomationId="SettingsWarning" />
         </StackPanel>

@@ -33,7 +33,7 @@
             </Grid.RowDefinitions>
 
             <StackPanel>
-            <Border Style="{StaticResource CardBox}" BorderBrush="{DynamicResource Warn}" Padding="16,10" Margin="12,12,12,2"
+            <controls:Card Style="{StaticResource CardBox}" BorderBrush="{DynamicResource Warn}" Padding="16,10" Margin="12,12,12,2"
                     Visibility="{Binding HasAccessNotice, Converter={StaticResource Visible}}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Analyse complète" Command="{Binding CompleteScanCommand}" Margin="16,0,0,0"
@@ -41,7 +41,7 @@
                     <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{DynamicResource Warn}" Margin="0,0,14,0" />
                     <TextBlock Text="{Binding AccessNotice}" Style="{StaticResource Small}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" AutomationProperties.AutomationId="AccessNotice" />
                 </DockPanel>
-            </Border>
+            </controls:Card>
             <DockPanel Margin="12,10,12,6">
                 <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="&#xE712;" Foreground="{DynamicResource SecondaryText}" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="4,0,0,0"
                         Click="OnMore" ToolTip="Affichage et outils" AutomationProperties.Name="Affichage et outils">
@@ -148,7 +148,7 @@
                     <TextBlock Grid.Row="1" Margin="4,8,4,0" Text="{Binding InfoTitle}" TextTrimming="CharacterEllipsis" TextAlignment="Center" Visibility="{Binding IsTreemap, Converter={StaticResource Visible}}" />
                 </Grid>
 
-                <Border Grid.Column="1" Style="{StaticResource CardBox}" Padding="10,10,10,8" Margin="8,4,16,4">
+                <controls:Card Grid.Column="1" Style="{StaticResource CardBox}" Padding="10,10,10,8" Margin="8,4,16,4">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="6,0,0,6">
                         <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedTab}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></DockPanel.Style>
@@ -287,7 +287,7 @@
                     </TabItem>
                 </TabControl>
                 </DockPanel>
-                </Border>
+                </controls:Card>
             </Grid>
 
             <DockPanel Grid.Row="3" Margin="18,4,18,4">

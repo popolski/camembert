@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>Camembert</AssemblyName>
-    <Version>2.2.2</Version>
+    <Version>2.3.0</Version>
     <Product>Camembert</Product>
     <Description>Analyseur d'espace disque pour Windows</Description>
     <ApplicationIcon>camembert.ico</ApplicationIcon>

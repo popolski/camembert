@@ -17,6 +17,15 @@ public static class FileTypes
 
     public static string Label(FileCategory category) => Categories[category].Label;
 
+    /// <summary>Catégorie d'un fichier d'après son nom, ou null.</summary>
+    public static FileCategory? Category(string name)
+    {
+        string extension = Path.GetExtension(name).ToLowerInvariant();
+        foreach (var (category, (_, extensions)) in Categories)
+            if (extensions.Contains(extension)) return category;
+        return null;
+    }
+
     /// <summary>Catégorie d'une extension (« .mp4 » → « Vidéos »), ou chaîne vide.</summary>
     public static string CategoryOf(string extension) =>
         Categories.Values.FirstOrDefault(c => c.Extensions.Contains(extension)).Label ?? "";
